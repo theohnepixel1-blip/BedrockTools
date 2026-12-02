@@ -1,9 +1,9 @@
 #include "NearbyActors.hpp"
 
-#include <bedrocktools/memory/Signatures.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
 #include <dlfcn.h>
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 namespace {
 
 std::uintptr_t fetchNearby = 0;
