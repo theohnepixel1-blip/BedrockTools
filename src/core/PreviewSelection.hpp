@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace bedrocktools::core::preview {
+namespace armor_durability_status::core::preview {
 
 struct Selection {
     void* stack = nullptr;

@@ -1,6 +1,6 @@
-#include <bedrocktools/events/EventBus.hpp>
+#include <armor_durability_status/events/EventBus.hpp>
 
-namespace bedrocktools::events {
+namespace armor_durability_status::events {
 
 EventBus& bus() {
     static EventBus instance;

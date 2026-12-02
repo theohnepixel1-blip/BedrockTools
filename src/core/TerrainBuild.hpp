@@ -1,8 +1,8 @@
 #pragma once
 
-#include <bedrocktools/sdk/client/ClientInstance.hpp>
+#include <armor_durability_status/sdk/client/ClientInstance.hpp>
 
-namespace bedrocktools::core::terrain {
+namespace armor_durability_status::core::terrain {
 
 struct Build {
     sdk::RenderChunkBuilder* builder;

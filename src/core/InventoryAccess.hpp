@@ -2,9 +2,9 @@
 
 #include <string_view>
 
-namespace bedrocktools::sdk { class Player; }
+namespace armor_durability_status::sdk { class Player; }
 
-namespace bedrocktools::core {
+namespace armor_durability_status::core {
 
 class InventoryAccess {
 public:
