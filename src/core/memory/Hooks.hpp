@@ -6,7 +6,7 @@
 #include <new>
 #include <pl/memory/Hook.hpp>
 
-namespace bedrocktools::hooks {
+namespace armor_durability_status::hooks {
 
 using LibraryHandle = void*;
 

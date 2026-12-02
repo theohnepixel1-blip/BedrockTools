@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <string>
 
-namespace bedrocktools::core {
+namespace armor_durability_status::core {
 
 class Runtime {
 public:

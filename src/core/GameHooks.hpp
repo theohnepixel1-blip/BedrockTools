@@ -1,6 +1,6 @@
 #pragma once
 
-namespace bedrocktools::core::gamehooks {
+namespace armor_durability_status::core::gamehooks {
 
 bool install();
 void uninstall();
