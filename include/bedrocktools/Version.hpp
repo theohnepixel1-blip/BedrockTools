@@ -5,10 +5,10 @@
 
 namespace bedrocktools {
 
-inline constexpr std::string_view Name = "BedrockTools";
-inline constexpr std::string_view Author = "MrPokeG";
-inline constexpr std::string_view Description = "A collection of utility, HUD, player, and visual modules for Minecraft Bedrock.";
-inline constexpr std::string_view Version = "1.5.14";
+inline constexpr std::string_view Name = "ArmorDurabilityStatus";
+inline constexpr std::string_view Author = "theohnepixel1-blip";
+inline constexpr std::string_view Description = "Armor durability HUD for Minecraft Bedrock (LeviLauncher).";
+inline constexpr std::string_view Version = "1.0.0-beta";
 inline constexpr std::uint32_t SdkVersion = 1;
 inline constexpr std::string_view RuntimeLibrary = "libBedrockTools.so";
 

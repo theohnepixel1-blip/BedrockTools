@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "armor-durability-status",
+  "id": "armor_durability_status",
   "version": "1.0.0-beta",
   "minecraft_versions": [
     "1.26.6X.X"
