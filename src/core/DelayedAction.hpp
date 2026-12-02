@@ -7,7 +7,7 @@
 #include <string>
 #include <utility>
 
-namespace bedrocktools::core {
+namespace armor_durability_status::core {
 
 class DelayedAction {
 public:

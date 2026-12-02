@@ -1,14 +1,14 @@
 #include "InventoryAccess.hpp"
 
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/sdk/offsets/Inventory.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/sdk/offsets/Inventory.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 
-namespace bedrocktools::core {
+namespace armor_durability_status::core {
 namespace {
-using namespace bedrocktools::sdk::offsets::Inventory;
+using namespace armor_durability_status::sdk::offsets::Inventory;
 
 template<class T>
 T read(const void* object, std::size_t offset) {

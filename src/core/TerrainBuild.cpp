@@ -1,11 +1,11 @@
 #include "TerrainBuild.hpp"
 
 #include "memory/Hooks.hpp"
-#include <bedrocktools/memory/Signatures.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
 #include <mutex>
 #include <utility>
 
-namespace bedrocktools::core::terrain {
+namespace armor_durability_status::core::terrain {
 namespace {
 
 using BuildFn = void (*)(sdk::RenderChunkBuilder*, const sdk::RenderChunkGeometry*, bool, int, bool, const void*);
