@@ -1,6 +1,6 @@
 #include "UiRenderPass.hpp"
 #include "core/memory/Hooks.hpp"
-#include <bedrocktools/sdk/Offsets.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
 #include <pl/memory/Vtable.hpp>
 #include <array>
 #include <atomic>
@@ -8,15 +8,15 @@
 #include <cstdint>
 #include <string>
 
-namespace bedrocktools::core::uirender {
+namespace armor_durability_status::core::uirender {
 namespace {
 
 using DrawTextFn = void (*)(void*, void*, const void*, const std::string&, const void*, std::uint8_t, float, const void*, const void*);
 using FinishFn = void (*)(void*);
 DrawTextFn drawTextOriginal = nullptr;
 FinishFn finishOriginal = nullptr;
-bedrocktools::hooks::Handle textHook = nullptr;
-bedrocktools::hooks::Handle finishHook = nullptr;
+armor_durability_status::hooks::Handle textHook = nullptr;
+armor_durability_status::hooks::Handle finishHook = nullptr;
 std::array<Callback, 8> callbacks{};
 std::atomic_size_t callbackCount{0};
 std::mutex registrationMutex;
@@ -52,14 +52,14 @@ void finish(void* context) {
 bool install() {
     if (finishHook) return true;
     const auto target = pl::memory::resolveVtableFunction("24MinecraftUIRenderContext",
-        bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextFinish, "libminecraftpe.so");
+        armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextFinish, "libminecraftpe.so");
     if (!target) return false;
-    finishHook = bedrocktools::hooks::install(reinterpret_cast<void*>(target),
+    finishHook = armor_durability_status::hooks::install(reinterpret_cast<void*>(target),
         reinterpret_cast<void*>(finish), reinterpret_cast<void**>(&finishOriginal));
     if (!finishHook) return false;
     const auto text = pl::memory::resolveVtableFunction("24MinecraftUIRenderContext",
-        bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextDrawText, "libminecraftpe.so");
-    if (text) textHook = bedrocktools::hooks::install(reinterpret_cast<void*>(text),
+        armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextDrawText, "libminecraftpe.so");
+    if (text) textHook = armor_durability_status::hooks::install(reinterpret_cast<void*>(text),
         reinterpret_cast<void*>(drawText), reinterpret_cast<void**>(&drawTextOriginal));
     return true;
 }
