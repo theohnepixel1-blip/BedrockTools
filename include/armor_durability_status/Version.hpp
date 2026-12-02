@@ -13,6 +13,3 @@ inline constexpr std::uint32_t SdkVersion = 1;
 inline constexpr std::string_view RuntimeLibrary = "libArmorDurabilityStatus.so";
 
 }
-
-// Back-compat
-namespace bedrocktools = armor_durability_status;

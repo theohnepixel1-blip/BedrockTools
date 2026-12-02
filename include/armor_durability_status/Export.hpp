@@ -5,8 +5,3 @@
 #else
 #define ARMOR_DURABILITY_STATUS_API
 #endif
-
-// Back-compat alias
-#ifndef BEDROCKTOOLS_API
-#define BEDROCKTOOLS_API ARMOR_DURABILITY_STATUS_API
-#endif
