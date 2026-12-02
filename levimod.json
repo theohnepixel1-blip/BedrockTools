@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
-  "id": "bedrocktools",
-  "version": "1.5.14",
+  "id": "armor-durability-status",
+  "version": "1.0.0-beta",
   "minecraft_versions": [
     "1.26.6X.X"
   ],
   "info": {
-    "name": "BedrockTools",
-    "author": "MrPokeG",
-    "description": "A collection of utility, HUD, player, and visual modules for Minecraft Bedrock.",
-    "homepage_url": "https://github.com/QYCottage/BedrockTools",
+    "name": "Armor Durability Status",
+    "author": "theohnepixel1-blip",
+    "description": "Lightweight Armor HUD / Armor Durability display for Minecraft Bedrock (LeviLauncher).",
+    "homepage_url": "https://github.com/theohnepixel1-blip/BedrockTools",
     "icon": "assets/bedrocktools.png",
     "tags": [
-      "Utility",
       "HUD",
-      "Visual"
+      "Armor",
+      "Utility"
     ]
   },
   "release_assets": {
