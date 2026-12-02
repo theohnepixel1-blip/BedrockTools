@@ -8,7 +8,7 @@
 #include <string>
 #include <thread>
 
-namespace bedrocktools::config {
+namespace armor_durability_status::config {
 
 class ConfigManager {
 public:

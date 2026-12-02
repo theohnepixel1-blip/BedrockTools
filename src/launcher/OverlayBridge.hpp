@@ -2,7 +2,7 @@
 
 #include <jni.h>
 
-namespace bedrocktools::launcher {
+namespace armor_durability_status::launcher {
 
 void initializeOverlayBridge(JavaVM* vm);
 void setFreelookOverlayVisible(bool visible);
