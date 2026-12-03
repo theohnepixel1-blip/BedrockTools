@@ -52,8 +52,16 @@ private:
         float gridGap;
         float snapThreshold;
         std::uint32_t snapFlags;
+        float groupX;
+        float groupY;
+        int orientation;
+        float spacing;
+        bool reversed;
+        bool collapseEmpty;
+        float uniformSize;
     };
 
+    static void applyGroupLayout(ConfigSnapshot& config, const std::array<bool, 6>& hasItem);
     ConfigSnapshot snapshotConfig() const;
     void clearRuntime();
     void submitEditorElements(const ConfigSnapshot& config);
@@ -96,6 +104,14 @@ private:
     float hudMainhandPosX = 24.0f;
     float hudMainhandPosY = 440.0f;
     float m_mainhandSize = 48.0f;
+
+    float hudGroupPosX = 24.0f;
+    float hudGroupPosY = 80.0f;
+    int m_orientation = 0;
+    float m_spacing = 0.0f;
+    bool m_reversed = false;
+    bool m_collapseEmpty = false;
+    float m_uniformSize = 48.0f;
 
     bool m_hotbarBackground = true;
     bool m_showDamage = true;
