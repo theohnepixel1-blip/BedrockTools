@@ -1,0 +1,30 @@
+name: Fix hotbar texture batching
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'patches/fix_batch_flush.patch'
+      - '.github/workflows/apply-fix-batch-flush.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          set -e
+          if grep -q 'one texture per batch' src/modules/hud/armorhud.cpp; then
+            echo "Already applied"
+            exit 0
+          fi
+          patch -p1 < patches/fix_batch_flush.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/modules/hud/armorhud.cpp
+          git commit -m "Flush after each hotbar blit so dynamic pieces and caps bind correctly"
+          git push
