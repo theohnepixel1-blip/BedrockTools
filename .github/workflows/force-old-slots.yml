@@ -1,0 +1,30 @@
+name: Force original slots dynamic
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'patches/old_slots_dynamic.patch'
+      - '.github/workflows/force-old-slots.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          set -e
+          if grep -q 'HotbarPiecePaths' src/modules/hud/armorhud.cpp && grep -q 'HotbarStartCapPath' src/modules/hud/armorhud.cpp && ! grep -q 'CapUvWidth' src/modules/hud/armorhud.cpp; then
+            echo "Already applied"
+            exit 0
+          fi
+          patch -p1 < patches/old_slots_dynamic.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/modules/hud/armorhud.cpp
+          git commit -m "Original BedrockTools slot blit + dynamic hotbar_0..3 + caps"
+          git push
