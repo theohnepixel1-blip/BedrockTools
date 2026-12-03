@@ -105,8 +105,6 @@ private:
     float hudMainhandPosY = 440.0f;
     float m_mainhandSize = 48.0f;
 
-    float hudGroupPosX = 24.0f;
-    float hudGroupPosY = 80.0f;
     int m_orientation = 0;
     float m_spacing = 0.0f;
     bool m_reversed = false;
