@@ -1,0 +1,45 @@
+name: Strip to Armor HUD only
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/strip-to-armor-hud.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  strip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Remove non-Armor-HUD modules
+        run: |
+          set -e
+          # Keep only Armor HUD + nodisconnect (Runtime depends on it) + Module base
+          find src/modules -type f \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) | while read -r f; do
+            case "$f" in
+              src/modules/Module.hpp|src/modules/ModuleRegistry.cpp|src/modules/ModuleRegistry.hpp) continue ;;
+              src/modules/hud/armorhud.cpp|src/modules/hud/armorhud.hpp) continue ;;
+              src/modules/misc/nodisconnect.cpp|src/modules/misc/nodisconnect.hpp) continue ;;
+              *) rm -f "$f" ;;
+            esac
+          done
+          # Remove empty dirs left behind
+          find src/modules -type d -empty -delete 2>/dev/null || true
+          # Drop freelook overlay bits that are not needed for Armor HUD
+          # (OverlayBridge still compiles; harmless if freelook module is gone)
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to strip"
+            exit 0
+          fi
+          git status --short | head -80
+          git commit -m "Strip to Armor HUD only (remove unused BedrockTools modules)"
+          git push
