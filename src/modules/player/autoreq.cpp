@@ -1,7 +1,7 @@
 #include "autoreq.hpp"
 #include "core/memory/Hooks.hpp"
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
 #include "core/GameHooks.hpp"
 #include <chrono>
 #include <mutex>
@@ -49,52 +49,52 @@ static void sendReQCommand() {
     
     if (sCurrentGameMode.empty()) return;
     
-    if (!sendToServer) sendToServer = (decltype(sendToServer)) bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::LoopbackPacketSenderSendToServer);
-    if (!getPacketSender) getPacketSender = (decltype(getPacketSender)) bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ClientInstanceGetPacketSender);
-    if (!createPacket) createPacket = (decltype(createPacket)) bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::MinecraftPacketsCreatePacket);
+    if (!sendToServer) sendToServer = (decltype(sendToServer)) armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::LoopbackPacketSenderSendToServer);
+    if (!getPacketSender) getPacketSender = (decltype(getPacketSender)) armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ClientInstanceGetPacketSender);
+    if (!createPacket) createPacket = (decltype(createPacket)) armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::MinecraftPacketsCreatePacket);
     
-    if (!createPacket || !sendToServer || !getPacketSender || !bedrocktools::core::gamehooks::clientInstance()) return;
+    if (!createPacket || !sendToServer || !getPacketSender || !armor_durability_status::core::gamehooks::clientInstance()) return;
 
     
     std::shared_ptr<void> pktSp = createPacket(77);
     void* pkt = pktSp.get();
     if (!pkt) return;
     
-    uintptr_t payload = (uintptr_t)pkt + bedrocktools::sdk::offsets::Packet::Size;
+    uintptr_t payload = (uintptr_t)pkt + armor_durability_status::sdk::offsets::Packet::Size;
     
     
-    *reinterpret_cast<std::string*>(payload + bedrocktools::sdk::offsets::CommandRequestPacketPayload::mCommand) = "/q " + sCurrentGameMode;
+    *reinterpret_cast<std::string*>(payload + armor_durability_status::sdk::offsets::CommandRequestPacketPayload::mCommand) = "/q " + sCurrentGameMode;
     
     
-    *reinterpret_cast<uint8_t*>(payload + bedrocktools::sdk::offsets::CommandRequestPacketPayload::mOrigin + bedrocktools::sdk::offsets::CommandOriginData::mType) = 0;
+    *reinterpret_cast<uint8_t*>(payload + armor_durability_status::sdk::offsets::CommandRequestPacketPayload::mOrigin + armor_durability_status::sdk::offsets::CommandOriginData::mType) = 0;
     
     
-    *reinterpret_cast<bool*>(payload + bedrocktools::sdk::offsets::CommandRequestPacketPayload::mInternalSource) = true;
+    *reinterpret_cast<bool*>(payload + armor_durability_status::sdk::offsets::CommandRequestPacketPayload::mInternalSource) = true;
     
-    void* sender = getPacketSender(bedrocktools::core::gamehooks::clientInstance());
+    void* sender = getPacketSender(armor_durability_status::core::gamehooks::clientInstance());
     if (sender) {
         sendToServer(sender, pkt);
     }
 }
 
 static void sendConnectionCommand() {
-    if (!sendToServer) sendToServer = (decltype(sendToServer)) bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::LoopbackPacketSenderSendToServer);
-    if (!getPacketSender) getPacketSender = (decltype(getPacketSender)) bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ClientInstanceGetPacketSender);
-    if (!createPacket) createPacket = (decltype(createPacket)) bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::MinecraftPacketsCreatePacket);
+    if (!sendToServer) sendToServer = (decltype(sendToServer)) armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::LoopbackPacketSenderSendToServer);
+    if (!getPacketSender) getPacketSender = (decltype(getPacketSender)) armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ClientInstanceGetPacketSender);
+    if (!createPacket) createPacket = (decltype(createPacket)) armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::MinecraftPacketsCreatePacket);
     
-    if (!createPacket || !sendToServer || !getPacketSender || !bedrocktools::core::gamehooks::clientInstance()) return;
+    if (!createPacket || !sendToServer || !getPacketSender || !armor_durability_status::core::gamehooks::clientInstance()) return;
 
     std::shared_ptr<void> pktSp = createPacket(77);
     void* pkt = pktSp.get();
     if (!pkt) return;
     
-    uintptr_t payload = (uintptr_t)pkt + bedrocktools::sdk::offsets::Packet::Size;
+    uintptr_t payload = (uintptr_t)pkt + armor_durability_status::sdk::offsets::Packet::Size;
     
-    *reinterpret_cast<std::string*>(payload + bedrocktools::sdk::offsets::CommandRequestPacketPayload::mCommand) = "/connection";
-    *reinterpret_cast<uint8_t*>(payload + bedrocktools::sdk::offsets::CommandRequestPacketPayload::mOrigin + bedrocktools::sdk::offsets::CommandOriginData::mType) = 0;
-    *reinterpret_cast<bool*>(payload + bedrocktools::sdk::offsets::CommandRequestPacketPayload::mInternalSource) = true;
+    *reinterpret_cast<std::string*>(payload + armor_durability_status::sdk::offsets::CommandRequestPacketPayload::mCommand) = "/connection";
+    *reinterpret_cast<uint8_t*>(payload + armor_durability_status::sdk::offsets::CommandRequestPacketPayload::mOrigin + armor_durability_status::sdk::offsets::CommandOriginData::mType) = 0;
+    *reinterpret_cast<bool*>(payload + armor_durability_status::sdk::offsets::CommandRequestPacketPayload::mInternalSource) = true;
     
-    void* sender = getPacketSender(bedrocktools::core::gamehooks::clientInstance());
+    void* sender = getPacketSender(armor_durability_status::core::gamehooks::clientInstance());
     if (sender) {
         sendToServer(sender, pkt);
     }
@@ -152,13 +152,13 @@ static bool checkText(std::string const& text) {
 }
 
 static std::string getTextPacketMessage(void* packet) {
-    uintptr_t payload = (uintptr_t)packet + bedrocktools::sdk::offsets::Packet::Size;
-    uint32_t variantIndex = *reinterpret_cast<uint32_t*>(payload + bedrocktools::sdk::offsets::TextPacketPayload::mVariantIndex);
+    uintptr_t payload = (uintptr_t)packet + armor_durability_status::sdk::offsets::Packet::Size;
+    uint32_t variantIndex = *reinterpret_cast<uint32_t*>(payload + armor_durability_status::sdk::offsets::TextPacketPayload::mVariantIndex);
     
     if (variantIndex == 1) {
-        return *reinterpret_cast<std::string*>(payload + bedrocktools::sdk::offsets::TextPacketPayload::AuthorAndMessage::mMessage);
+        return *reinterpret_cast<std::string*>(payload + armor_durability_status::sdk::offsets::TextPacketPayload::AuthorAndMessage::mMessage);
     } else if (variantIndex == 0 || variantIndex == 2) {
-        return *reinterpret_cast<std::string*>(payload + bedrocktools::sdk::offsets::TextPacketPayload::MessageOnly::mMessage);
+        return *reinterpret_cast<std::string*>(payload + armor_durability_status::sdk::offsets::TextPacketPayload::MessageOnly::mMessage);
     }
     return "";
 }
@@ -170,11 +170,11 @@ static void onHandleSetTitlePacket(void* handler, void* source, void* packet) {
     }
 
     if (AutoReQ::instance && AutoReQ::instance->enabled) {
-        uintptr_t payload = (uintptr_t)packet + bedrocktools::sdk::offsets::Packet::Size;
-        int packetType = *reinterpret_cast<int*>(payload + bedrocktools::sdk::offsets::SetTitlePacketPayload::mType);
+        uintptr_t payload = (uintptr_t)packet + armor_durability_status::sdk::offsets::Packet::Size;
+        int packetType = *reinterpret_cast<int*>(payload + armor_durability_status::sdk::offsets::SetTitlePacketPayload::mType);
         
         if (packetType == 0 || packetType == 1) { 
-            std::string text = *reinterpret_cast<std::string*>(payload + bedrocktools::sdk::offsets::SetTitlePacketPayload::mTitleText);
+            std::string text = *reinterpret_cast<std::string*>(payload + armor_durability_status::sdk::offsets::SetTitlePacketPayload::mTitleText);
             if (checkTitle(text)) {
                 sendReQCommand();
             }
@@ -231,9 +231,9 @@ static void onHandleTextPacket(void* handler, void* source, void* packet) {
 static void (*onChangeDimension_orig)(void*, void*) = nullptr;
 static void onChangeDimension(void* player, void* packet) {
     if (AutoReQ::instance && AutoReQ::instance->enabled) {
-        uintptr_t payload = (uintptr_t)packet + bedrocktools::sdk::offsets::Packet::Size;
+        uintptr_t payload = (uintptr_t)packet + armor_durability_status::sdk::offsets::Packet::Size;
         
-        int dimId = *reinterpret_cast<int*>(payload + bedrocktools::sdk::offsets::ChangeDimensionPacketPayload::mDimensionId);
+        int dimId = *reinterpret_cast<int*>(payload + armor_durability_status::sdk::offsets::ChangeDimensionPacketPayload::mDimensionId);
         
         
         if (dimId == 0) {
@@ -248,19 +248,19 @@ static void onChangeDimension(void* player, void* packet) {
 }
 
 void AutoReQ::onInit() {
-    uintptr_t setTitleAddr = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ClientNetworkHandlerHandleSetTitle);
+    uintptr_t setTitleAddr = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ClientNetworkHandlerHandleSetTitle);
     if (setTitleAddr) {
-        bedrocktools::hooks::install((void*)setTitleAddr, (void*)onHandleSetTitlePacket, (void**)&onHandleSetTitlePacket_orig);
+        armor_durability_status::hooks::install((void*)setTitleAddr, (void*)onHandleSetTitlePacket, (void**)&onHandleSetTitlePacket_orig);
     }
     
-    uintptr_t setTxtAddr = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ClientNetworkHandlerHandleText);
+    uintptr_t setTxtAddr = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ClientNetworkHandlerHandleText);
     if (setTxtAddr) {
-        bedrocktools::hooks::install((void*)setTxtAddr, (void*)onHandleTextPacket, (void**)&onHandleTextPacket_orig);
+        armor_durability_status::hooks::install((void*)setTxtAddr, (void*)onHandleTextPacket, (void**)&onHandleTextPacket_orig);
     }
     
-    uintptr_t changeDimAddr = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::LocalPlayerChangeDimension);
+    uintptr_t changeDimAddr = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::LocalPlayerChangeDimension);
     if (changeDimAddr) {
-        bedrocktools::hooks::install((void*)changeDimAddr, (void*)onChangeDimension, (void**)&onChangeDimension_orig);
+        armor_durability_status::hooks::install((void*)changeDimAddr, (void*)onChangeDimension, (void**)&onChangeDimension_orig);
     }
 }
 

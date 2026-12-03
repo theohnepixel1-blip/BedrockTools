@@ -1,9 +1,9 @@
 #pragma once
 
-#include <bedrocktools/Api.hpp>
-#include <bedrocktools/memory/Signatures.hpp>
+#include <armor_durability_status/Api.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 
 template <class Function>
 Function function(memory::SignatureId id, const api::ApiV1* runtime = nullptr) {

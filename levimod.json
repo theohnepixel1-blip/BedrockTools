@@ -10,7 +10,7 @@
     "author": "theohnepixel1-blip",
     "description": "Lightweight Armor HUD / Armor Durability display for Minecraft Bedrock (LeviLauncher).",
     "homepage_url": "https://github.com/theohnepixel1-blip/BedrockTools",
-    "icon": "assets/bedrocktools.png",
+    "icon": "assets/armor_durability_status.png",
     "tags": [
       "HUD",
       "Armor",

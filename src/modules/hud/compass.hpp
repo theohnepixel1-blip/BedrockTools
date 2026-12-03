@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../Module.hpp"
-#include <bedrocktools/sdk/Types.hpp>
+#include <armor_durability_status/sdk/Types.hpp>
 
 class CompassModule : public Module {
 public:

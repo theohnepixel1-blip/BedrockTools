@@ -1,8 +1,8 @@
 #pragma once
 
-#include <bedrocktools/events/Event.hpp>
+#include <armor_durability_status/events/Event.hpp>
 
-namespace bedrocktools::events {
+namespace armor_durability_status::events {
 
 struct MouseInputEvent : Cancellable {
     static constexpr EventType type = EventType::MouseInput;

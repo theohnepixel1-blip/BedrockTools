@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace bedrocktools::sdk { class Player; }
+namespace armor_durability_status::sdk { class Player; }
 
 class ArrowCounterModule : public Module {
 public:
@@ -19,7 +19,7 @@ public:
     void saveConfig(nlohmann::json& json) override;
 
 private:
-    void updateCount(bedrocktools::sdk::Player* player);
+    void updateCount(armor_durability_status::sdk::Player* player);
     std::atomic<int> m_count{0};
     std::mutex m_configMutex;
     float hudPosX = 20.0f;

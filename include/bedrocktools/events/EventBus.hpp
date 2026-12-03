@@ -1,7 +1,7 @@
 #pragma once
 
-#include <bedrocktools/events/Events.hpp>
-#include <bedrocktools/Export.hpp>
+#include <armor_durability_status/events/Events.hpp>
+#include <armor_durability_status/Export.hpp>
 #include <algorithm>
 #include <cstdint>
 #include <functional>
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace bedrocktools::events {
+namespace armor_durability_status::events {
 
 using Subscription = std::uint64_t;
 
@@ -86,6 +86,6 @@ private:
     std::uint64_t mNextId = 1;
 };
 
-BEDROCKTOOLS_API EventBus& bus();
+ARMOR_DURABILITY_STATUS_API EventBus& bus();
 
 }

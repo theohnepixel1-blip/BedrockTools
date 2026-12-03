@@ -2,8 +2,8 @@
 
 #include "core/TerrainBuild.hpp"
 #include "core/memory/Hooks.hpp"
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/sdk/world/Chunk.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/sdk/world/Chunk.hpp>
 
 #include <algorithm>
 #include <array>
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace bedrocktools::feature::coloredlights {
+namespace armor_durability_status::feature::coloredlights {
 namespace {
 
 using sdk::Block;

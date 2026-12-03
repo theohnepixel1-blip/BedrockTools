@@ -1,11 +1,11 @@
 #pragma once
 
-#include <bedrocktools/Export.hpp>
+#include <armor_durability_status/Export.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
 
-namespace bedrocktools::memory {
+namespace armor_durability_status::memory {
 
 enum class SignatureId : std::uint16_t {
     VersionString,
@@ -179,8 +179,8 @@ struct SignatureDefinition {
     std::size_t vtableSlot = 0;
 };
 
-BEDROCKTOOLS_API bool resolveAll(std::string_view libraryName = "libminecraftpe.so");
-BEDROCKTOOLS_API std::uintptr_t resolve(SignatureId id);
-BEDROCKTOOLS_API void clear();
+ARMOR_DURABILITY_STATUS_API bool resolveAll(std::string_view libraryName = "libminecraftpe.so");
+ARMOR_DURABILITY_STATUS_API std::uintptr_t resolve(SignatureId id);
+ARMOR_DURABILITY_STATUS_API void clear();
 
 }

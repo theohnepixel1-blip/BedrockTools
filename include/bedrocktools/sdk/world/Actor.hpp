@@ -1,14 +1,14 @@
 #pragma once
 
-#include <bedrocktools/sdk/Memory.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
-#include <bedrocktools/sdk/Types.hpp>
-#include <bedrocktools/sdk/world/Dimension.hpp>
-#include <bedrocktools/sdk/world/Level.hpp>
+#include <armor_durability_status/sdk/Memory.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
+#include <armor_durability_status/sdk/Types.hpp>
+#include <armor_durability_status/sdk/world/Dimension.hpp>
+#include <armor_durability_status/sdk/world/Level.hpp>
 #include <cstdint>
 #include <string>
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 
 class Actor {
 public:

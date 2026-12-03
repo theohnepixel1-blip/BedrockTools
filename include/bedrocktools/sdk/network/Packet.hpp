@@ -1,11 +1,11 @@
 #pragma once
 
-#include <bedrocktools/sdk/Offsets.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 
 class Packet {
 public:

@@ -10,11 +10,11 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
 
 static ViewModelModule* g_viewModelMod = nullptr;
-static std::vector<bedrocktools::hooks::Handle> g_viewModelHooks;
+static std::vector<armor_durability_status::hooks::Handle> g_viewModelHooks;
 
 struct ViewModelMatrixBase {
     bool valid = false;
@@ -53,23 +53,23 @@ static glm::mat4* getCurrentMatrix(void* renderContext) {
 
     auto rcBase = reinterpret_cast<std::uintptr_t>(renderContext);
     auto wrapper = *reinterpret_cast<std::uintptr_t*>(
-        rcBase + bedrocktools::sdk::offsets::RenderContext::mMatrixStackWrapper
+        rcBase + armor_durability_status::sdk::offsets::RenderContext::mMatrixStackWrapper
     );
     if (!wrapper) return nullptr;
 
     auto matrixStack = *reinterpret_cast<std::uintptr_t*>(
-        wrapper + bedrocktools::sdk::offsets::MatrixStackWrapper::mMatrixStack
+        wrapper + armor_durability_status::sdk::offsets::MatrixStackWrapper::mMatrixStack
     );
     if (!matrixStack) return nullptr;
 
     auto blocks = *reinterpret_cast<std::uintptr_t**>(
-        matrixStack + bedrocktools::sdk::offsets::MatrixStack::mBlocks
+        matrixStack + armor_durability_status::sdk::offsets::MatrixStack::mBlocks
     );
     auto start = *reinterpret_cast<std::size_t*>(
-        matrixStack + bedrocktools::sdk::offsets::MatrixStack::mStart
+        matrixStack + armor_durability_status::sdk::offsets::MatrixStack::mStart
     );
     auto size = *reinterpret_cast<std::size_t*>(
-        matrixStack + bedrocktools::sdk::offsets::MatrixStack::mSize
+        matrixStack + armor_durability_status::sdk::offsets::MatrixStack::mSize
     );
     if (!blocks || size == 0) return nullptr;
 
@@ -557,11 +557,11 @@ void ViewModelModule::installHooks() {
     if (m_hooksInstalled) return;
 
     if (!m_renderFirstPersonHooked) {
-        auto address = bedrocktools::memory::resolve(
-            bedrocktools::memory::SignatureId::ItemInHandRendererRenderFirstPerson
+        auto address = armor_durability_status::memory::resolve(
+            armor_durability_status::memory::SignatureId::ItemInHandRendererRenderFirstPerson
         );
         if (address) {
-            auto hook = bedrocktools::hooks::install(
+            auto hook = armor_durability_status::hooks::install(
                 reinterpret_cast<void*>(address),
                 reinterpret_cast<void*>(_renderFirstPerson_hook),
                 reinterpret_cast<void**>(&_renderFirstPerson_orig)
@@ -572,11 +572,11 @@ void ViewModelModule::installHooks() {
     }
 
     if (!m_renderHandHooked) {
-        auto address = bedrocktools::memory::resolve(
-            bedrocktools::memory::SignatureId::ItemInHandRendererRenderHand
+        auto address = armor_durability_status::memory::resolve(
+            armor_durability_status::memory::SignatureId::ItemInHandRendererRenderHand
         );
         if (address) {
-            auto hook = bedrocktools::hooks::install(
+            auto hook = armor_durability_status::hooks::install(
                 reinterpret_cast<void*>(address),
                 reinterpret_cast<void*>(_renderHand_hook),
                 reinterpret_cast<void**>(&_renderHand_orig)
@@ -587,11 +587,11 @@ void ViewModelModule::installHooks() {
     }
 
     if (!m_actorRenderDispatcherHooked) {
-        auto address = bedrocktools::memory::resolve(
-            bedrocktools::memory::SignatureId::ActorRenderDispatcherRender
+        auto address = armor_durability_status::memory::resolve(
+            armor_durability_status::memory::SignatureId::ActorRenderDispatcherRender
         );
         if (address) {
-            auto hook = bedrocktools::hooks::install(
+            auto hook = armor_durability_status::hooks::install(
                 reinterpret_cast<void*>(address),
                 reinterpret_cast<void*>(_actorRenderDispatcherRender_hook),
                 reinterpret_cast<void**>(&_actorRenderDispatcherRender_orig)
@@ -602,11 +602,11 @@ void ViewModelModule::installHooks() {
     }
 
     if (!m_renderObjectHooked) {
-        auto address = bedrocktools::memory::resolve(
-            bedrocktools::memory::SignatureId::ItemInHandRenderObject
+        auto address = armor_durability_status::memory::resolve(
+            armor_durability_status::memory::SignatureId::ItemInHandRenderObject
         );
         if (address) {
-            auto hook = bedrocktools::hooks::install(
+            auto hook = armor_durability_status::hooks::install(
                 reinterpret_cast<void*>(address),
                 reinterpret_cast<void*>(_renderObject_hook),
                 reinterpret_cast<void**>(&_renderObject_orig)
@@ -617,9 +617,9 @@ void ViewModelModule::installHooks() {
     }
 
     if (!m_renderItemHooked) {
-        auto address = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::RenderItem);
+        auto address = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::RenderItem);
         if (address) {
-            auto hook = bedrocktools::hooks::install(
+            auto hook = armor_durability_status::hooks::install(
                 reinterpret_cast<void*>(address),
                 reinterpret_cast<void*>(_renderItem_hook),
                 reinterpret_cast<void**>(&_renderItem_orig)
@@ -630,11 +630,11 @@ void ViewModelModule::installHooks() {
     }
 
     if (!m_jsonTransformHooked) {
-        auto address = bedrocktools::memory::resolve(
-            bedrocktools::memory::SignatureId::ItemInHandRendererTransformWorldMatrixFromJson
+        auto address = armor_durability_status::memory::resolve(
+            armor_durability_status::memory::SignatureId::ItemInHandRendererTransformWorldMatrixFromJson
         );
         if (address) {
-            auto hook = bedrocktools::hooks::install(
+            auto hook = armor_durability_status::hooks::install(
                 reinterpret_cast<void*>(address),
                 reinterpret_cast<void*>(_transformWorldMatrixFromJson_hook),
                 reinterpret_cast<void**>(&_transformWorldMatrixFromJson_orig)
@@ -645,11 +645,11 @@ void ViewModelModule::installHooks() {
     }
 
     if (!m_defaultTransformHooked) {
-        auto address = bedrocktools::memory::resolve(
-            bedrocktools::memory::SignatureId::ItemInHandRendererApplyDefaultItemTransforms
+        auto address = armor_durability_status::memory::resolve(
+            armor_durability_status::memory::SignatureId::ItemInHandRendererApplyDefaultItemTransforms
         );
         if (address) {
-            auto hook = bedrocktools::hooks::install(
+            auto hook = armor_durability_status::hooks::install(
                 reinterpret_cast<void*>(address),
                 reinterpret_cast<void*>(_applyDefaultItemTransforms_hook),
                 reinterpret_cast<void**>(&_applyDefaultItemTransforms_orig)
@@ -665,7 +665,7 @@ void ViewModelModule::installHooks() {
 
 void ViewModelModule::removeHooks() {
     for (auto it = g_viewModelHooks.rbegin(); it != g_viewModelHooks.rend(); ++it) {
-        bedrocktools::hooks::remove(*it);
+        armor_durability_status::hooks::remove(*it);
     }
     g_viewModelHooks.clear();
     m_hooksInstalled = false;

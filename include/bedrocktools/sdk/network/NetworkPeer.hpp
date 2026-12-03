@@ -1,10 +1,10 @@
 #pragma once
 
-#include <bedrocktools/sdk/Memory.hpp>
-#include <bedrocktools/sdk/offsets/Network.hpp>
+#include <armor_durability_status/sdk/Memory.hpp>
+#include <armor_durability_status/sdk/offsets/Network.hpp>
 #include <limits>
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 
 class RakNetNetworkPeer {
 public:

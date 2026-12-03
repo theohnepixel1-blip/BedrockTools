@@ -1,10 +1,10 @@
 #pragma once
 
-#include <bedrocktools/sdk/Memory.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
-#include <bedrocktools/sdk/Types.hpp>
+#include <armor_durability_status/sdk/Memory.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
+#include <armor_durability_status/sdk/Types.hpp>
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 
 class LevelChunk;
 

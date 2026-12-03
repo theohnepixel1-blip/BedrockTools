@@ -1,11 +1,11 @@
 #include "hitbox.hpp"
-#include <bedrocktools/memory/Signatures.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
 #include "core/memory/Hooks.hpp"
 #include "core/RenderState.hpp"
 #include "sdk/world/NearbyActors.hpp"
-#include <bedrocktools/sdk/Memory.hpp>
-#include <bedrocktools/events/EventBus.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
+#include <armor_durability_status/sdk/Memory.hpp>
+#include <armor_durability_status/events/EventBus.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
 #include <cmath>
 #include <string>
 #include <array>
@@ -116,21 +116,21 @@ static uintptr_t    s_renderMaterialGroup = 0;
 
 static void (*_renderLevel_orig)(void* _this, void* screenContext, void* a3);
 
-static bedrocktools::sdk::Vec3 g_playerPos = {0.f, 0.f, 0.f};
+static armor_durability_status::sdk::Vec3 g_playerPos = {0.f, 0.f, 0.f};
 static void* g_localPlayerPtr = nullptr;
 static constexpr int kMobActorType = 0x100;
 
 struct AABB {
-    bedrocktools::sdk::Vec3 min;
-    bedrocktools::sdk::Vec3 max;
+    armor_durability_status::sdk::Vec3 min;
+    armor_durability_status::sdk::Vec3 max;
 };
 
 static void s_hitboxTickCallback(void* _this) {
     if (!g_hitboxMod || !g_hitboxMod->enabled) return;
     g_localPlayerPtr = _this;
-    uintptr_t svc = *(uintptr_t*)((uintptr_t)_this + bedrocktools::sdk::offsets::Actor::mStateVectorComponent);
+    uintptr_t svc = *(uintptr_t*)((uintptr_t)_this + armor_durability_status::sdk::offsets::Actor::mStateVectorComponent);
     if (svc != 0) {
-        g_playerPos = *(bedrocktools::sdk::Vec3*)svc;
+        g_playerPos = *(armor_durability_status::sdk::Vec3*)svc;
     }
 }
 
@@ -157,13 +157,13 @@ static bool getActorAABB(void* actor, AABB& aabb) {
     if (!actor) return false;
 
     uintptr_t actorAddr = (uintptr_t)actor;
-    uintptr_t builtInPtr = *(uintptr_t*)(actorAddr + bedrocktools::sdk::offsets::Actor::mStateVectorComponent);
+    uintptr_t builtInPtr = *(uintptr_t*)(actorAddr + armor_durability_status::sdk::offsets::Actor::mStateVectorComponent);
     if (!builtInPtr) return false;
 
-    uintptr_t aabbComponentPtr = *(uintptr_t*)(actorAddr + bedrocktools::sdk::offsets::Actor::mStateVectorComponent + bedrocktools::sdk::offsets::BuiltInActorComponents::mAABBShapeComponent);
+    uintptr_t aabbComponentPtr = *(uintptr_t*)(actorAddr + armor_durability_status::sdk::offsets::Actor::mStateVectorComponent + armor_durability_status::sdk::offsets::BuiltInActorComponents::mAABBShapeComponent);
     if (!aabbComponentPtr) return false;
 
-    AABB value = *(AABB*)(aabbComponentPtr + bedrocktools::sdk::offsets::AABBShapeComponent::mAABB);
+    AABB value = *(AABB*)(aabbComponentPtr + armor_durability_status::sdk::offsets::AABBShapeComponent::mAABB);
     if (!std::isfinite(value.min.x) || !std::isfinite(value.min.y) || !std::isfinite(value.min.z) ||
         !std::isfinite(value.max.x) || !std::isfinite(value.max.y) || !std::isfinite(value.max.z)) return false;
     if (value.max.x <= value.min.x || value.max.y <= value.min.y || value.max.z <= value.min.z) return false;
@@ -172,19 +172,19 @@ static bool getActorAABB(void* actor, AABB& aabb) {
     return true;
 }
 
-static bedrocktools::sdk::Vec2 getActorRotation(void* actor) {
-    bedrocktools::sdk::Vec2 rot = {0.f, 0.f};
+static armor_durability_status::sdk::Vec2 getActorRotation(void* actor) {
+    armor_durability_status::sdk::Vec2 rot = {0.f, 0.f};
     uintptr_t actorAddr = (uintptr_t)actor;
-    uintptr_t rotComp = *(uintptr_t*)(actorAddr + bedrocktools::sdk::offsets::Actor::mActorRotationComponent);
+    uintptr_t rotComp = *(uintptr_t*)(actorAddr + armor_durability_status::sdk::offsets::Actor::mActorRotationComponent);
     if (rotComp) {
-        rot = *(bedrocktools::sdk::Vec2*)rotComp;
+        rot = *(armor_durability_status::sdk::Vec2*)rotComp;
     }
     return rot;
 }
 
 static bool hasCategory(void* actor, uint32_t categoryBit) {
     uintptr_t actorAddr = (uintptr_t)actor;
-    uint32_t categories = *(uint32_t*)(actorAddr + bedrocktools::sdk::offsets::Actor::mCategories);
+    uint32_t categories = *(uint32_t*)(actorAddr + armor_durability_status::sdk::offsets::Actor::mCategories);
     return (categories & categoryBit) != 0;
 }
 
@@ -200,26 +200,26 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
     if (!s_tessBegin || !s_tessColor || !s_tessVertex || !s_renderMesh) return;
     if (!screenContext || (uintptr_t)screenContext < 0x1000) return;
 
-    uintptr_t tessellatorPtr = *(uintptr_t*)((uintptr_t)screenContext + bedrocktools::sdk::offsets::ScreenContext::mTessellator);
+    uintptr_t tessellatorPtr = *(uintptr_t*)((uintptr_t)screenContext + armor_durability_status::sdk::offsets::ScreenContext::mTessellator);
     if (!tessellatorPtr || tessellatorPtr < 0x1000) return;
     void* tessellator = (void*)tessellatorPtr;
 
-    uintptr_t lrpPtr = *(uintptr_t*)((uintptr_t)_this + bedrocktools::sdk::offsets::LevelRenderer::mLevelRendererPlayer);
+    uintptr_t lrpPtr = *(uintptr_t*)((uintptr_t)_this + armor_durability_status::sdk::offsets::LevelRenderer::mLevelRendererPlayer);
     if (!lrpPtr || lrpPtr < 0x1000) return;
 
-    float camX = *(float*)(lrpPtr + bedrocktools::sdk::offsets::LevelRendererPlayer::mCamPos);
-    float camY = *(float*)(lrpPtr + bedrocktools::sdk::offsets::LevelRendererPlayer::mCamPos + 4);
-    float camZ = *(float*)(lrpPtr + bedrocktools::sdk::offsets::LevelRendererPlayer::mCamPos + 8);
+    float camX = *(float*)(lrpPtr + armor_durability_status::sdk::offsets::LevelRendererPlayer::mCamPos);
+    float camY = *(float*)(lrpPtr + armor_durability_status::sdk::offsets::LevelRendererPlayer::mCamPos + 4);
+    float camZ = *(float*)(lrpPtr + armor_durability_status::sdk::offsets::LevelRendererPlayer::mCamPos + 8);
 
     ensureMaterials();
 
     void* matInner = s_matSelection ? (void*)&s_matSelection
-                                    : (void*)(lrpPtr + bedrocktools::sdk::offsets::LevelRendererPlayer::mSelectionOverlayMaterial);
+                                    : (void*)(lrpPtr + armor_durability_status::sdk::offsets::LevelRendererPlayer::mSelectionOverlayMaterial);
 
-    bedrocktools::core::ScopedShaderColor shaderColor(screenContext);
+    armor_durability_status::core::ScopedShaderColor shaderColor(screenContext);
     if (!shaderColor) return;
 
-    using bedrocktools::sdk::Vec3;
+    using armor_durability_status::sdk::Vec3;
     struct Line {
         Vec3 first;
         Vec3 second;
@@ -246,7 +246,7 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
             s_tessVertex(tessellator, first.x - camX, first.y - camY, first.z - camZ);
             s_tessVertex(tessellator, second.x - camX, second.y - camY, second.z - camZ);
         }
-        char meshData[bedrocktools::sdk::offsets::OverlayMesh::RenderMeshDataSize]{};
+        char meshData[armor_durability_status::sdk::offsets::OverlayMesh::RenderMeshDataSize]{};
         s_renderMesh(screenContext, tessellator, matInner, meshData);
         lineCount = 0;
     };
@@ -308,8 +308,8 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
     if (g_hitboxMod->showSelf && isThirdPerson) renderActor(g_localPlayerPtr);
 
     if (g_hitboxMod->showPlayers || g_hitboxMod->showEntities) {
-        const bedrocktools::sdk::NearbyActors nearby{
-            static_cast<bedrocktools::sdk::Actor*>(g_localPlayerPtr), {30.0f, 30.0f, 30.0f}, kMobActorType};
+        const armor_durability_status::sdk::NearbyActors nearby{
+            static_cast<armor_durability_status::sdk::Actor*>(g_localPlayerPtr), {30.0f, 30.0f, 30.0f}, kMobActorType};
         for (const auto& entry : nearby.entries()) {
             auto* actor = entry.actor;
             if (!actor || actor == g_localPlayerPtr) continue;
@@ -344,48 +344,48 @@ HitboxModule::~HitboxModule() {
 }
 
 void HitboxModule::onInit() {
-    uintptr_t addr = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::RenderLevel);
+    uintptr_t addr = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::RenderLevel);
     if (addr != 0) {
         m_patchTarget = (void*)addr;
     }
 
-    uintptr_t tb = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::TessellatorBegin);
+    uintptr_t tb = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::TessellatorBegin);
     if (tb) { m_tessBeginAddr = (void*)tb; s_tessBegin = (Tessellator_begin_t)tb; }
 
-    uintptr_t tc = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::TessellatorColor);
+    uintptr_t tc = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::TessellatorColor);
     if (tc) { m_tessColorAddr = (void*)tc; s_tessColor = (Tessellator_color_t)tc; }
 
-    uintptr_t tv = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::TessellatorVertex);
+    uintptr_t tv = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::TessellatorVertex);
     if (tv) { m_tessVertexAddr = (void*)tv; s_tessVertex = (Tessellator_vertex_t)tv; }
 
-    uintptr_t rm = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::MeshHelpersRenderMeshImmediately2);
+    uintptr_t rm = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::MeshHelpersRenderMeshImmediately2);
     if (rm) {
         s_renderMesh = (MeshHelpers_renderMeshImmediately_t)rm;
     }
 
-    uintptr_t rmg = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::RenderMaterialGroupCommon);
+    uintptr_t rmg = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::RenderMaterialGroupCommon);
     if (rmg) {
         m_renderMaterialGroupAddr = (void*)rmg;
         uintptr_t groupAddr = resolveADRP(reinterpret_cast<uint32_t*>(rmg), 2, 0);
         if (groupAddr) {
-            s_renderMaterialGroup = groupAddr + bedrocktools::sdk::offsets::MaterialGroup::mRenderMaterialGroupOffset;
+            s_renderMaterialGroup = groupAddr + armor_durability_status::sdk::offsets::MaterialGroup::mRenderMaterialGroupOffset;
         }
     }
 
-    uintptr_t aip = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ActorIsPlayer);
+    uintptr_t aip = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ActorIsPlayer);
     if (aip) s_actorIsPlayer = (Actor_isPlayer_t)aip;
 
-    uintptr_t aii = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ActorIsInvisible);
+    uintptr_t aii = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ActorIsInvisible);
     if (aii) s_actorIsInvisible = (Actor_isInvisible_t)aii;
 
-    bedrocktools::sdk::NearbyActors::initialize();
+    armor_durability_status::sdk::NearbyActors::initialize();
 
-    bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>([](auto& event) { s_hitboxTickCallback(event.player); });
+    armor_durability_status::events::bus().subscribe<armor_durability_status::events::LocalPlayerTickEvent>([](auto& event) { s_hitboxTickCallback(event.player); });
 }
 
 void HitboxModule::applyPatch() {
     if (m_patched || !m_patchTarget) return;
-    bedrocktools::hooks::install(m_patchTarget, (void*)_renderLevel_hook, (void**)&_renderLevel_orig);
+    armor_durability_status::hooks::install(m_patchTarget, (void*)_renderLevel_hook, (void**)&_renderLevel_orig);
     m_patched = true;
 }
 

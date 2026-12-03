@@ -1,8 +1,8 @@
 #pragma once
 
-#include <bedrocktools/sdk/Offsets.hpp>
-#include <bedrocktools/sdk/input/EntityStorage.hpp>
-#include <bedrocktools/sdk/Types.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
+#include <armor_durability_status/sdk/input/EntityStorage.hpp>
+#include <armor_durability_status/sdk/Types.hpp>
 #include <entt/entt.hpp>
 #include <array>
 #include <cstddef>
@@ -56,7 +56,7 @@ struct MoveInputState {
     };
 
     BedrockBitset<27, std::uint32_t> mFlagValues;
-    bedrocktools::sdk::Vec2 mAnalogMoveVector;
+    armor_durability_status::sdk::Vec2 mAnalogMoveVector;
     std::uint8_t mLookSlightDirField;
     std::uint8_t mLookNormalDirField;
     std::uint8_t mLookSmoothDirField;
@@ -90,12 +90,12 @@ struct MoveInputComponent {
     MoveInputState mRawInputState;
     std::uint8_t mHoldAutoJumpInWaterTicks;
     std::uint8_t mPadding[3];
-    bedrocktools::sdk::Vec2 mMove;
-    bedrocktools::sdk::Vec2 mLookDelta;
-    bedrocktools::sdk::Vec2 mInteractDir;
-    bedrocktools::sdk::Vec3 mDisplacement;
-    bedrocktools::sdk::Vec3 mDisplacementDelta;
-    bedrocktools::sdk::Vec3 mCameraOrientation;
+    armor_durability_status::sdk::Vec2 mMove;
+    armor_durability_status::sdk::Vec2 mLookDelta;
+    armor_durability_status::sdk::Vec2 mInteractDir;
+    armor_durability_status::sdk::Vec3 mDisplacement;
+    armor_durability_status::sdk::Vec3 mDisplacementDelta;
+    armor_durability_status::sdk::Vec3 mCameraOrientation;
     BedrockBitset<11, std::uint16_t> mFlagValues;
     std::array<bool, 2> mIsPaddling;
 };
@@ -139,11 +139,11 @@ static_assert(sizeof(MoveInputState) == 0x10);
 static_assert(offsetof(MoveInputState, mAnalogMoveVector) == 0x4);
 static_assert(offsetof(MoveInputComponent, mRawInputState) == 0x10);
 static_assert(offsetof(MoveInputComponent, mMove) == 0x24);
-static_assert(offsetof(MoveInputComponent, mCameraOrientation) == bedrocktools::sdk::offsets::MoveInput::mCameraOrientation);
-static_assert(offsetof(MoveInputComponent, mFlagValues) == bedrocktools::sdk::offsets::MoveInput::mFlags);
-static_assert(sizeof(MoveInputComponent) == bedrocktools::sdk::offsets::MoveInput::Size);
+static_assert(offsetof(MoveInputComponent, mCameraOrientation) == armor_durability_status::sdk::offsets::MoveInput::mCameraOrientation);
+static_assert(offsetof(MoveInputComponent, mFlagValues) == armor_durability_status::sdk::offsets::MoveInput::mFlags);
+static_assert(sizeof(MoveInputComponent) == armor_durability_status::sdk::offsets::MoveInput::Size);
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 
 inline MoveInputComponent* nativeMoveInputComponent(void* context) {
     return EntityStorageView(context).component<MoveInputComponent>(offsets::MoveInput::ComponentId);

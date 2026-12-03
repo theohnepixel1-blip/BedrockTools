@@ -2,9 +2,9 @@
 
 #include "core/memory/Hooks.hpp"
 #include "modules/ModuleRegistry.hpp"
-#include <bedrocktools/events/EventBus.hpp>
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
+#include <armor_durability_status/events/EventBus.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
 #include <pl/ModMenu.hpp>
 
 #include <algorithm>
@@ -68,10 +68,10 @@ void *g_playerListReadOriginal = nullptr;
 DrawDebugTextFn g_drawDebugTextOriginal = nullptr;
 DrawTextFn g_drawTextOriginal = nullptr;
 GuiDataAddMessageFn g_guiDataAddMessageOriginal = nullptr;
-bedrocktools::hooks::Handle g_playerListReadHook = nullptr;
-bedrocktools::hooks::Handle g_drawDebugTextHook = nullptr;
-bedrocktools::hooks::Handle g_drawTextHook = nullptr;
-bedrocktools::hooks::Handle g_guiDataAddMessageHook = nullptr;
+armor_durability_status::hooks::Handle g_playerListReadHook = nullptr;
+armor_durability_status::hooks::Handle g_drawDebugTextHook = nullptr;
+armor_durability_status::hooks::Handle g_drawTextHook = nullptr;
+armor_durability_status::hooks::Handle g_guiDataAddMessageHook = nullptr;
 GetRuntimeActorListFn g_getRuntimeActorList = nullptr;
 ActorIsPlayerFn g_actorIsPlayer = nullptr;
 ActorGetNameTagFn g_actorGetNameTag = nullptr;
@@ -115,11 +115,11 @@ bool extractChatHead(const void *image, ChatHeadPixels &output) {
 
   const auto imageAddress = reinterpret_cast<std::uintptr_t>(image);
   const auto width = *reinterpret_cast<const std::uint32_t *>(
-      imageAddress + bedrocktools::sdk::offsets::SkinImage::mWidth);
+      imageAddress + armor_durability_status::sdk::offsets::SkinImage::mWidth);
   const auto height = *reinterpret_cast<const std::uint32_t *>(
-      imageAddress + bedrocktools::sdk::offsets::SkinImage::mHeight);
+      imageAddress + armor_durability_status::sdk::offsets::SkinImage::mHeight);
   const auto *pixels = *reinterpret_cast<const std::uint8_t *const *>(
-      imageAddress + bedrocktools::sdk::offsets::Image::mBytesOffset);
+      imageAddress + armor_durability_status::sdk::offsets::Image::mBytesOffset);
 
   if (!pixels || width < 64 || width > 256 || width % 64 != 0 || height < 32 ||
       height > 256 || height % 32 != 0) {
@@ -186,22 +186,22 @@ const void *getSkinImageFromActor(void *actor) {
 
   auto *skinRef =
       *reinterpret_cast<void **>(reinterpret_cast<std::byte *>(actor) +
-                                 bedrocktools::sdk::offsets::Player::mSkin);
+                                 armor_durability_status::sdk::offsets::Player::mSkin);
   if (!skinRef)
     return nullptr;
 
   auto *threadOwner = *reinterpret_cast<void **>(
       reinterpret_cast<std::byte *>(skinRef) +
-      bedrocktools::sdk::offsets::SerializedSkinRef::mSkinImpl);
+      armor_durability_status::sdk::offsets::SerializedSkinRef::mSkinImpl);
   if (!threadOwner)
     return nullptr;
 
   const auto skinImplementation =
       reinterpret_cast<std::uintptr_t>(threadOwner) +
-      bedrocktools::sdk::offsets::ThreadOwner::mObject;
+      armor_durability_status::sdk::offsets::ThreadOwner::mObject;
   return reinterpret_cast<const void *>(
       skinImplementation +
-      bedrocktools::sdk::offsets::SerializedSkinImpl::mSkinImage);
+      armor_durability_status::sdk::offsets::SerializedSkinImpl::mSkinImage);
 }
 
 void appendNameAlias(std::vector<std::string> &aliases,
@@ -234,13 +234,13 @@ std::vector<std::string> getActorNames(void *actor) {
 
   const auto *playerName = reinterpret_cast<const std::string *>(
       reinterpret_cast<std::byte *>(actor) +
-      bedrocktools::sdk::offsets::Player::mName);
+      armor_durability_status::sdk::offsets::Player::mName);
   if (!playerName->empty() && playerName->size() <= 256)
     appendNameAlias(aliases, *playerName);
 
   const auto *filteredName = reinterpret_cast<const std::string *>(
       reinterpret_cast<std::byte *>(actor) +
-      bedrocktools::sdk::offsets::Actor::mFilteredNameTag);
+      armor_durability_status::sdk::offsets::Actor::mFilteredNameTag);
   if (!filteredName->empty() && filteredName->size() <= 256)
     appendNameAlias(aliases, *filteredName);
 
@@ -288,7 +288,7 @@ float getGuiScale(void *renderContext) {
 
   auto *client = *reinterpret_cast<void **>(
       reinterpret_cast<std::byte *>(renderContext) +
-      bedrocktools::sdk::offsets::MinecraftUIRenderContext::mClient);
+      armor_durability_status::sdk::offsets::MinecraftUIRenderContext::mClient);
   if (!client)
     return 1.0f;
 
@@ -296,7 +296,7 @@ float getGuiScale(void *renderContext) {
   if (!vtable)
     return 1.0f;
   const auto target =
-      vtable[bedrocktools::sdk::offsets::VTable::ClientInstanceGetGuiScale];
+      vtable[armor_durability_status::sdk::offsets::VTable::ClientInstanceGetGuiScale];
   if (!target)
     return 1.0f;
 
@@ -311,26 +311,26 @@ bool isCurrentChatText(void *renderContext, const std::string &cleanText) {
 
   auto *client = *reinterpret_cast<void **>(
       reinterpret_cast<std::byte *>(renderContext) +
-      bedrocktools::sdk::offsets::MinecraftUIRenderContext::mClient);
+      armor_durability_status::sdk::offsets::MinecraftUIRenderContext::mClient);
   if (!client)
     return g_chatHeads && g_chatHeads->isRecentChatText(cleanText);
 
   auto *guiData = *reinterpret_cast<void **>(
       reinterpret_cast<std::byte *>(client) +
-      bedrocktools::sdk::offsets::ClientInstance::mGuiData);
+      armor_durability_status::sdk::offsets::ClientInstance::mGuiData);
   if (!guiData)
     return g_chatHeads && g_chatHeads->isRecentChatText(cleanText);
 
   const auto guiDataAddress = reinterpret_cast<std::uintptr_t>(guiData);
   const auto begin = *reinterpret_cast<const std::uintptr_t *>(
-      guiDataAddress + bedrocktools::sdk::offsets::GuiData::mGuiMessages);
+      guiDataAddress + armor_durability_status::sdk::offsets::GuiData::mGuiMessages);
   const auto end = *reinterpret_cast<const std::uintptr_t *>(
-      guiDataAddress + bedrocktools::sdk::offsets::GuiData::mGuiMessagesEnd);
+      guiDataAddress + armor_durability_status::sdk::offsets::GuiData::mGuiMessagesEnd);
   if (!begin || end < begin)
     return g_chatHeads && g_chatHeads->isRecentChatText(cleanText);
 
   const auto byteCount = end - begin;
-  constexpr auto stride = bedrocktools::sdk::offsets::GuiMessage::Size;
+  constexpr auto stride = armor_durability_status::sdk::offsets::GuiMessage::Size;
   if (byteCount % stride != 0 || byteCount / stride > MaxGuiMessages) {
     return g_chatHeads && g_chatHeads->isRecentChatText(cleanText);
   }
@@ -346,9 +346,9 @@ bool isCurrentChatText(void *renderContext, const std::string &cleanText) {
 
   for (auto entry = begin; entry < end; entry += stride) {
     const auto &fullString = *reinterpret_cast<const std::string *>(
-        entry + bedrocktools::sdk::offsets::GuiMessage::FullString);
+        entry + armor_durability_status::sdk::offsets::GuiMessage::FullString);
     const auto &message = *reinterpret_cast<const std::string *>(
-        entry + bedrocktools::sdk::offsets::GuiMessage::Message);
+        entry + armor_durability_status::sdk::offsets::GuiMessage::Message);
     if (matches(fullString) || matches(message))
       return true;
   }
@@ -370,10 +370,10 @@ void localPlayerTickCallback(void *localPlayer) {
     g_chatHeads->refreshPlayersFromWorld(localPlayer);
 }
 
-void chatScreenStateCallback(bedrocktools::events::ScreenPhase phase) {
+void chatScreenStateCallback(armor_durability_status::events::ScreenPhase phase) {
   if (g_chatHeads) {
     g_chatHeads->setChatScreenOpen(phase ==
-                                   bedrocktools::events::ScreenPhase::Opened);
+                                   armor_durability_status::events::ScreenPhase::Opened);
   }
 }
 
@@ -385,7 +385,7 @@ void drawNativeHead(void *renderContext, const ChatHeadPixels &pixels, float x,
   auto **vtable = *reinterpret_cast<void ***>(renderContext);
   if (!vtable)
     return;
-  const auto target = vtable[bedrocktools::sdk::offsets::VTable::
+  const auto target = vtable[armor_durability_status::sdk::offsets::VTable::
                                  MinecraftUIRenderContextFillRectangle];
   if (!target)
     return;
@@ -532,20 +532,20 @@ ChatHeadsModule::~ChatHeadsModule() {
 
 void ChatHeadsModule::onInit() {
   g_getRuntimeActorList =
-      reinterpret_cast<GetRuntimeActorListFn>(bedrocktools::memory::resolve(
-          bedrocktools::memory::SignatureId::ActorManagerList));
+      reinterpret_cast<GetRuntimeActorListFn>(armor_durability_status::memory::resolve(
+          armor_durability_status::memory::SignatureId::ActorManagerList));
   g_actorIsPlayer =
-      reinterpret_cast<ActorIsPlayerFn>(bedrocktools::memory::resolve(
-          bedrocktools::memory::SignatureId::ActorIsPlayer));
+      reinterpret_cast<ActorIsPlayerFn>(armor_durability_status::memory::resolve(
+          armor_durability_status::memory::SignatureId::ActorIsPlayer));
   g_actorGetNameTag =
-      reinterpret_cast<ActorGetNameTagFn>(bedrocktools::memory::resolve(
-          bedrocktools::memory::SignatureId::ActorGetNameTag));
-  bedrocktools::events::bus()
-      .subscribe<bedrocktools::events::LocalPlayerTickEvent>(
+      reinterpret_cast<ActorGetNameTagFn>(armor_durability_status::memory::resolve(
+          armor_durability_status::memory::SignatureId::ActorGetNameTag));
+  armor_durability_status::events::bus()
+      .subscribe<armor_durability_status::events::LocalPlayerTickEvent>(
           [](auto &event) { localPlayerTickCallback(event.player); });
-  bedrocktools::events::bus().subscribe<bedrocktools::events::ScreenStateEvent>(
+  armor_durability_status::events::bus().subscribe<armor_durability_status::events::ScreenStateEvent>(
       [](auto &event) {
-        if (event.screen == bedrocktools::events::ScreenKind::Chat) {
+        if (event.screen == armor_durability_status::events::ScreenKind::Chat) {
           chatScreenStateCallback(event.phase);
         }
       });
@@ -555,37 +555,37 @@ void ChatHeadsModule::onEnable() {
   m_refreshTicks = 20;
   if (m_hooksInstalled) return;
 
-  const auto playerListRead = bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::PlayerListPacketRead);
+  const auto playerListRead = armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::PlayerListPacketRead);
   if (playerListRead) {
-    g_playerListReadHook = bedrocktools::hooks::install(
+    g_playerListReadHook = armor_durability_status::hooks::install(
         reinterpret_cast<void *>(playerListRead),
         reinterpret_cast<void *>(chatHeadsPlayerListReadHook),
         &g_playerListReadOriginal);
   }
 
-  const auto drawDebugText = bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::MinecraftUIRenderContextDrawDebugText);
+  const auto drawDebugText = armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::MinecraftUIRenderContextDrawDebugText);
   if (drawDebugText) {
-    g_drawDebugTextHook = bedrocktools::hooks::install(
+    g_drawDebugTextHook = armor_durability_status::hooks::install(
         reinterpret_cast<void *>(drawDebugText),
         reinterpret_cast<void *>(drawDebugTextHook),
         reinterpret_cast<void **>(&g_drawDebugTextOriginal));
   }
 
-  const auto drawText = bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::MinecraftUIRenderContextDrawText);
+  const auto drawText = armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::MinecraftUIRenderContextDrawText);
   if (drawText) {
-    g_drawTextHook = bedrocktools::hooks::install(
+    g_drawTextHook = armor_durability_status::hooks::install(
         reinterpret_cast<void *>(drawText),
         reinterpret_cast<void *>(drawTextHook),
         reinterpret_cast<void **>(&g_drawTextOriginal));
   }
 
-  const auto addMessage = bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::GuiDataAddMessage);
+  const auto addMessage = armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::GuiDataAddMessage);
   if (addMessage) {
-    g_guiDataAddMessageHook = bedrocktools::hooks::install(
+    g_guiDataAddMessageHook = armor_durability_status::hooks::install(
         reinterpret_cast<void *>(addMessage),
         reinterpret_cast<void *>(guiDataAddMessageHook),
         reinterpret_cast<void **>(&g_guiDataAddMessageOriginal));
@@ -594,10 +594,10 @@ void ChatHeadsModule::onEnable() {
   m_hooksInstalled = g_playerListReadHook && g_drawDebugTextHook &&
       g_drawTextHook && g_guiDataAddMessageHook;
   if (!m_hooksInstalled) {
-    if (g_guiDataAddMessageHook) bedrocktools::hooks::remove(g_guiDataAddMessageHook);
-    if (g_drawTextHook) bedrocktools::hooks::remove(g_drawTextHook);
-    if (g_drawDebugTextHook) bedrocktools::hooks::remove(g_drawDebugTextHook);
-    if (g_playerListReadHook) bedrocktools::hooks::remove(g_playerListReadHook);
+    if (g_guiDataAddMessageHook) armor_durability_status::hooks::remove(g_guiDataAddMessageHook);
+    if (g_drawTextHook) armor_durability_status::hooks::remove(g_drawTextHook);
+    if (g_drawDebugTextHook) armor_durability_status::hooks::remove(g_drawDebugTextHook);
+    if (g_playerListReadHook) armor_durability_status::hooks::remove(g_playerListReadHook);
     g_guiDataAddMessageHook = nullptr;
     g_drawTextHook = nullptr;
     g_drawDebugTextHook = nullptr;
@@ -610,10 +610,10 @@ void ChatHeadsModule::onEnable() {
 }
 
 void ChatHeadsModule::onDisable() {
-  if (g_guiDataAddMessageHook) bedrocktools::hooks::remove(g_guiDataAddMessageHook);
-  if (g_drawTextHook) bedrocktools::hooks::remove(g_drawTextHook);
-  if (g_drawDebugTextHook) bedrocktools::hooks::remove(g_drawDebugTextHook);
-  if (g_playerListReadHook) bedrocktools::hooks::remove(g_playerListReadHook);
+  if (g_guiDataAddMessageHook) armor_durability_status::hooks::remove(g_guiDataAddMessageHook);
+  if (g_drawTextHook) armor_durability_status::hooks::remove(g_drawTextHook);
+  if (g_drawDebugTextHook) armor_durability_status::hooks::remove(g_drawDebugTextHook);
+  if (g_playerListReadHook) armor_durability_status::hooks::remove(g_playerListReadHook);
   g_guiDataAddMessageHook = nullptr;
   g_drawTextHook = nullptr;
   g_drawDebugTextHook = nullptr;
@@ -661,15 +661,15 @@ void ChatHeadsModule::capturePlayerListPacket(const void *packet) {
   const auto packetAddress = reinterpret_cast<std::uintptr_t>(packet);
   const auto begin = *reinterpret_cast<const std::uintptr_t *>(
       packetAddress +
-      bedrocktools::sdk::offsets::PlayerListPacket::mEntriesBegin);
+      armor_durability_status::sdk::offsets::PlayerListPacket::mEntriesBegin);
   const auto end = *reinterpret_cast<const std::uintptr_t *>(
       packetAddress +
-      bedrocktools::sdk::offsets::PlayerListPacket::mEntriesEnd);
+      armor_durability_status::sdk::offsets::PlayerListPacket::mEntriesEnd);
   if (!begin || end < begin)
     return;
 
   const auto byteCount = end - begin;
-  constexpr auto stride = bedrocktools::sdk::offsets::PlayerListEntry::Size;
+  constexpr auto stride = armor_durability_status::sdk::offsets::PlayerListEntry::Size;
   if (byteCount % stride != 0)
     return;
 
@@ -688,11 +688,11 @@ void ChatHeadsModule::capturePlayerListPacket(const void *packet) {
   for (std::size_t index = 0; index < count; ++index) {
     const auto entry = begin + index * stride;
     const auto variant = *reinterpret_cast<const std::int32_t *>(
-        entry + bedrocktools::sdk::offsets::PlayerListEntry::mVariantIndex);
-    if (variant != bedrocktools::sdk::offsets::PlayerListEntry::AddVariant)
+        entry + armor_durability_status::sdk::offsets::PlayerListEntry::mVariantIndex);
+    if (variant != armor_durability_status::sdk::offsets::PlayerListEntry::AddVariant)
       continue;
     const auto &name = *reinterpret_cast<const std::string *>(
-        entry + bedrocktools::sdk::offsets::PlayerListEntry::mName);
+        entry + armor_durability_status::sdk::offsets::PlayerListEntry::mName);
     if (name.empty() || name.size() > 64)
       continue;
 
@@ -700,12 +700,12 @@ void ChatHeadsModule::capturePlayerListPacket(const void *packet) {
     player.name = name;
 
     if (const auto threadOwner = *reinterpret_cast<const std::uintptr_t *>(
-            entry + bedrocktools::sdk::offsets::PlayerListEntry::mSkin)) {
+            entry + armor_durability_status::sdk::offsets::PlayerListEntry::mSkin)) {
       const auto skinImplementation =
-          threadOwner + bedrocktools::sdk::offsets::ThreadOwner::mObject;
+          threadOwner + armor_durability_status::sdk::offsets::ThreadOwner::mObject;
       const auto *image = reinterpret_cast<const void *>(
           skinImplementation +
-          bedrocktools::sdk::offsets::SerializedSkinImpl::mSkinImage);
+          armor_durability_status::sdk::offsets::SerializedSkinImpl::mSkinImage);
       player.hasHead = extractChatHead(image, player.pixels);
     }
 
@@ -754,14 +754,14 @@ void ChatHeadsModule::captureGuiMessage(const void *guiMessage) {
 
   const auto address = reinterpret_cast<std::uintptr_t>(guiMessage);
   const auto type = *reinterpret_cast<const std::int32_t *>(
-      address + bedrocktools::sdk::offsets::GuiMessage::Type);
+      address + armor_durability_status::sdk::offsets::GuiMessage::Type);
   if (type < 1 || type > 8)
     return;
 
   const auto &fullString = *reinterpret_cast<const std::string *>(
-      address + bedrocktools::sdk::offsets::GuiMessage::FullString);
+      address + armor_durability_status::sdk::offsets::GuiMessage::FullString);
   const auto &message = *reinterpret_cast<const std::string *>(
-      address + bedrocktools::sdk::offsets::GuiMessage::Message);
+      address + armor_durability_status::sdk::offsets::GuiMessage::Message);
   if ((fullString.empty() && message.empty()) ||
       fullString.size() > MaxMessageLength ||
       message.size() > MaxMessageLength) {
@@ -811,11 +811,11 @@ void ChatHeadsModule::refreshPlayersFromWorld(void *localPlayer) {
   std::vector<void *> actors;
   const auto level =
       *reinterpret_cast<void **>(reinterpret_cast<std::byte *>(localPlayer) +
-                                 bedrocktools::sdk::offsets::Actor::mLevel);
+                                 armor_durability_status::sdk::offsets::Actor::mLevel);
   if (level && g_getRuntimeActorList) {
     const auto actorManager = *reinterpret_cast<void **>(
         reinterpret_cast<std::byte *>(level) +
-        bedrocktools::sdk::offsets::Level::mActorManager);
+        armor_durability_status::sdk::offsets::Level::mActorManager);
     if (actorManager)
       actors = g_getRuntimeActorList(actorManager);
   }

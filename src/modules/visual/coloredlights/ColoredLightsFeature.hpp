@@ -2,9 +2,9 @@
 
 #include <string>
 
-namespace bedrocktools::sdk { class ClientInstance; }
+namespace armor_durability_status::sdk { class ClientInstance; }
 
-namespace bedrocktools::feature::coloredlights {
+namespace armor_durability_status::feature::coloredlights {
 
 struct Settings {
     float colorIntensity = 0.85f;

@@ -1,11 +1,11 @@
 #pragma once
 
-#include <bedrocktools/Api.hpp>
+#include <armor_durability_status/Api.hpp>
 #include <functional>
 #include <memory>
 #include <utility>
 
-namespace bedrocktools::events {
+namespace armor_durability_status::events {
 
 template <class Event>
 class RuntimeListener {

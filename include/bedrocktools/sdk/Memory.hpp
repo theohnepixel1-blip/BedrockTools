@@ -7,7 +7,7 @@
 #include <unistd.h>
 #include <utility>
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 
 inline std::uintptr_t followArm64Call(std::uintptr_t address) {
     if (!address) return 0;

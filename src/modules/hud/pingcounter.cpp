@@ -19,20 +19,20 @@ PingCounterModule::PingCounterModule()
     : Module("Ping Counter", "Displays the server ping on screen.") {}
 
 void PingCounterModule::onInit() {
-    bedrocktools::sdk::connectionLatency::initialize();
+    armor_durability_status::sdk::connectionLatency::initialize();
 }
 
 void PingCounterModule::onEnable() {
-    bedrocktools::sdk::connectionLatency::setSampling(true);
+    armor_durability_status::sdk::connectionLatency::setSampling(true);
 }
 
 void PingCounterModule::onDisable() {
-    bedrocktools::sdk::connectionLatency::setSampling(false);
+    armor_durability_status::sdk::connectionLatency::setSampling(false);
 }
 
 void PingCounterModule::onFrame() {
     if (!enabled) return;
-    const int ping = bedrocktools::sdk::connectionLatency::currentPing();
+    const int ping = armor_durability_status::sdk::connectionLatency::currentPing();
     const std::string text = ping >= 0 ? "Ping: " + std::to_string(ping) + " ms" : "Ping: --";
     const float width = calcTextWidth(text, m_size) + 12.0f;
     const float height = m_size + 8.0f;

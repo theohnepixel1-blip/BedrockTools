@@ -1,15 +1,15 @@
 #pragma once
 
-#include <bedrocktools/Export.hpp>
-#include <bedrocktools/events/Events.hpp>
-#include <bedrocktools/memory/Signatures.hpp>
+#include <armor_durability_status/Export.hpp>
+#include <armor_durability_status/events/Events.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <dlfcn.h>
 
-namespace bedrocktools::sdk { class ClientInstance; }
+namespace armor_durability_status::sdk { class ClientInstance; }
 
-namespace bedrocktools::api {
+namespace armor_durability_status::api {
 
 inline constexpr std::uint32_t AbiVersion = 1;
 using EventCallback = void(*)(events::EventType type, void* payload, void* userData);
@@ -34,9 +34,9 @@ inline std::uintptr_t resolve(memory::SignatureId id, const ApiV1* runtime) {
 using GetApiFunction = const ApiV1*(*)(std::uint32_t version);
 
 inline const ApiV1* find(std::uint32_t version = AbiVersion) {
-    void* handle = dlopen("libBedrockTools.so", RTLD_NOW | RTLD_NOLOAD);
+    void* handle = dlopen("libArmorDurabilityStatus.so", RTLD_NOW | RTLD_NOLOAD);
     if (!handle) return nullptr;
-    auto getter = reinterpret_cast<GetApiFunction>(dlsym(handle, "BedrockTools_GetApi"));
+    auto getter = reinterpret_cast<GetApiFunction>(dlsym(handle, "ArmorDurabilityStatus_GetApi"));
     const ApiV1* result = getter ? getter(version) : nullptr;
     dlclose(handle);
     return compatible(result) ? result : nullptr;
@@ -44,4 +44,4 @@ inline const ApiV1* find(std::uint32_t version = AbiVersion) {
 
 }
 
-extern "C" BEDROCKTOOLS_API const bedrocktools::api::ApiV1* BedrockTools_GetApi(std::uint32_t version);
+extern "C" ARMOR_DURABILITY_STATUS_API const armor_durability_status::api::ApiV1* ArmorDurabilityStatus_GetApi(std::uint32_t version);

@@ -1,6 +1,6 @@
 #include "coloredlights.hpp"
 
-#include <bedrocktools/events/EventBus.hpp>
+#include <armor_durability_status/events/EventBus.hpp>
 
 #include <algorithm>
 #include <cstdlib>
@@ -29,29 +29,29 @@ ColoredLightsModule::ColoredLightsModule()
 }
 
 void ColoredLightsModule::onInit() {
-    bedrocktools::events::bus().subscribe<bedrocktools::events::ClientInstanceUpdateEvent>(
+    armor_durability_status::events::bus().subscribe<armor_durability_status::events::ClientInstanceUpdateEvent>(
         [](auto& event) {
-            bedrocktools::feature::coloredlights::onClientInstanceUpdate(event.clientInstance);
+            armor_durability_status::feature::coloredlights::onClientInstanceUpdate(event.clientInstance);
         });
 }
 
 void ColoredLightsModule::onEnable() {
     if (!mInstalled) {
-        mInstalled = bedrocktools::feature::coloredlights::install(mSettings);
+        mInstalled = armor_durability_status::feature::coloredlights::install(mSettings);
         return;
     }
-    bedrocktools::feature::coloredlights::updateSettings(mSettings);
-    bedrocktools::feature::coloredlights::setActive(true);
+    armor_durability_status::feature::coloredlights::updateSettings(mSettings);
+    armor_durability_status::feature::coloredlights::setActive(true);
 }
 
 void ColoredLightsModule::onDisable() {
-    if (mInstalled) bedrocktools::feature::coloredlights::setActive(false);
+    if (mInstalled) armor_durability_status::feature::coloredlights::setActive(false);
 }
 
 void ColoredLightsModule::applySettings() {
     mSettings.colorIntensity = std::clamp(mSettings.colorIntensity, 0.0f, 1.0f);
     mSettings.lightSpread = std::clamp(mSettings.lightSpread, 0.5f, 1.5f);
-    if (mInstalled) bedrocktools::feature::coloredlights::updateSettings(mSettings);
+    if (mInstalled) armor_durability_status::feature::coloredlights::updateSettings(mSettings);
 }
 
 bool ColoredLightsModule::onMenuConfigChanged(std::string_view key, std::string_view value) {

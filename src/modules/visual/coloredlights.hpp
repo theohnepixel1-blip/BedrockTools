@@ -17,6 +17,6 @@ public:
 private:
     void applySettings();
 
-    bedrocktools::feature::coloredlights::Settings mSettings{};
+    armor_durability_status::feature::coloredlights::Settings mSettings{};
     bool mInstalled = false;
 };

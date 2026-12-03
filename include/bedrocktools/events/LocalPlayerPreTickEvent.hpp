@@ -1,10 +1,10 @@
 #pragma once
 
-#include <bedrocktools/events/Event.hpp>
+#include <armor_durability_status/events/Event.hpp>
 
-namespace bedrocktools::sdk { class Player; }
+namespace armor_durability_status::sdk { class Player; }
 
-namespace bedrocktools::events {
+namespace armor_durability_status::events {
 
 struct LocalPlayerPreTickEvent {
     static constexpr EventType type = EventType::LocalPlayerPreTick;

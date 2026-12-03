@@ -3,8 +3,8 @@
 #include "core/UiRenderPass.hpp"
 #include "core/RenderState.hpp"
 #include "core/memory/Hooks.hpp"
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
 #include <pl/memory/Vtable.hpp>
 
 #include <algorithm>
@@ -141,7 +141,7 @@ std::array<std::uint32_t, MapPixelCount> pixels{};
 std::vector<MapRect> cachedRects;
 RenderHoverBoxFn renderHoverBoxOriginal = nullptr;
 bool hooksInstalled = false;
-bedrocktools::hooks::Handle renderHoverBoxHandle = nullptr;
+armor_durability_status::hooks::Handle renderHoverBoxHandle = nullptr;
 constexpr const char *MinecraftLibrary = "libminecraftpe.so";
 
 void **getVtable(void *instance) {
@@ -195,11 +195,11 @@ MaterialPtr getMaterial(const char *name) {
   HashedString materialName(name);
   void **vtable = *reinterpret_cast<void ***>(renderMaterialGroup);
   if (!vtable ||
-      !vtable[bedrocktools::sdk::offsets::VTable::RenderMaterialGroup_getMaterial])
+      !vtable[armor_durability_status::sdk::offsets::VTable::RenderMaterialGroup_getMaterial])
     return {};
   using Fn = MaterialPtr (*)(void *, const HashedString *);
   return reinterpret_cast<Fn>(
-      vtable[bedrocktools::sdk::offsets::VTable::RenderMaterialGroup_getMaterial])(
+      vtable[armor_durability_status::sdk::offsets::VTable::RenderMaterialGroup_getMaterial])(
       reinterpret_cast<void *>(renderMaterialGroup), &materialName);
 }
 
@@ -213,7 +213,7 @@ void *getStackUserData(ItemStackBase *stack) {
     return nullptr;
   return *reinterpret_cast<void **>(
       reinterpret_cast<std::byte *>(stack) +
-      bedrocktools::sdk::offsets::MapPreview::ItemStackBaseUserData);
+      armor_durability_status::sdk::offsets::MapPreview::ItemStackBaseUserData);
 }
 
 void *treeFindNode(void *compound, const char *key, std::size_t length) {
@@ -222,9 +222,9 @@ void *treeFindNode(void *compound, const char *key, std::size_t length) {
   NbtTreeKey searchKey{key, length};
   auto *base = reinterpret_cast<std::byte *>(compound);
   void *treeRoot =
-      base + bedrocktools::sdk::offsets::MapPreview::CompoundTagTreeRoot;
+      base + armor_durability_status::sdk::offsets::MapPreview::CompoundTagTreeRoot;
   void *treeEnd =
-      base + bedrocktools::sdk::offsets::MapPreview::CompoundTagTreeEnd;
+      base + armor_durability_status::sdk::offsets::MapPreview::CompoundTagTreeEnd;
   void *node = nbtTreeFind(treeRoot, &searchKey);
   return node == treeEnd ? nullptr : node;
 }
@@ -235,11 +235,11 @@ bool getMapUuid(void *compound, std::int64_t &uuid) {
     return false;
   if (*reinterpret_cast<std::uint32_t *>(
           reinterpret_cast<std::byte *>(node) +
-          bedrocktools::sdk::offsets::MapPreview::NbtNodeType) != 4)
+          armor_durability_status::sdk::offsets::MapPreview::NbtNodeType) != 4)
     return false;
   uuid = *reinterpret_cast<std::int64_t *>(
       reinterpret_cast<std::byte *>(node) +
-      bedrocktools::sdk::offsets::MapPreview::NbtNodeNumericValue);
+      armor_durability_status::sdk::offsets::MapPreview::NbtNodeNumericValue);
   return true;
 }
 
@@ -320,7 +320,7 @@ bool copyMapPixels(void *mapData) {
   if (!mapData)
     return false;
   auto *base = reinterpret_cast<std::byte *>(mapData) +
-               bedrocktools::sdk::offsets::MapPreview::MapItemSavedDataPixels;
+               armor_durability_status::sdk::offsets::MapPreview::MapItemSavedDataPixels;
   auto *begin = *reinterpret_cast<const std::uint32_t *const *>(base);
   auto *end =
       *reinterpret_cast<const std::uint32_t *const *>(base + sizeof(void *));
@@ -401,16 +401,16 @@ void drawMap(void *context, float x, float y, float scale) {
   auto *contextBase = reinterpret_cast<std::byte *>(context);
   void *screenContext = *reinterpret_cast<void **>(
       contextBase +
-      bedrocktools::sdk::offsets::MapPreview::MinecraftUIRenderContextScreenContext);
+      armor_durability_status::sdk::offsets::MapPreview::MinecraftUIRenderContextScreenContext);
   if (!screenContext)
     return;
   auto *screenBase = reinterpret_cast<std::byte *>(screenContext);
   void *tessellator = *reinterpret_cast<void **>(
-      screenBase + bedrocktools::sdk::offsets::ScreenContext::mTessellator);
+      screenBase + armor_durability_status::sdk::offsets::ScreenContext::mTessellator);
   if (!tessellator)
     return;
 
-  bedrocktools::core::ScopedShaderColor shaderColor(screenContext);
+  armor_durability_status::core::ScopedShaderColor shaderColor(screenContext);
   if (!shaderColor) return;
   std::size_t quadCount = cachedRects.size() + 2;
   int vertexCount = static_cast<int>(quadCount * 4);
@@ -433,15 +433,15 @@ void drawMap(void *context, float x, float y, float scale) {
              {rect.r, rect.g, rect.b, rect.a});
   }
 
-  std::array<std::byte, bedrocktools::sdk::offsets::MapPreview::RenderMeshDataSize> renderData{};
+  std::array<std::byte, armor_durability_status::sdk::offsets::MapPreview::RenderMeshDataSize> renderData{};
   renderMeshImmediately(screenContext, tessellator, &uiFillMaterial, renderData.data());
 }
 
-bedrocktools::hooks::Handle hookVtable(const char *className, void **original, void *replacement, std::size_t slot) {
+armor_durability_status::hooks::Handle hookVtable(const char *className, void **original, void *replacement, std::size_t slot) {
   const auto target = pl::memory::resolveVtableFunction(className, slot, MinecraftLibrary);
   if (!target)
     return nullptr;
-  return bedrocktools::hooks::install(reinterpret_cast<void *>(target), replacement, original);
+  return armor_durability_status::hooks::install(reinterpret_cast<void *>(target), replacement, original);
 }
 
 void renderHoverBoxHook(void *self, void *context, void *client, void *area, float value) {
@@ -452,8 +452,8 @@ void renderHoverBoxHook(void *self, void *context, void *client, void *area, flo
   auto *base = reinterpret_cast<std::byte *>(self);
   if (!moduleInstance || !moduleInstance->enabled) return;
   MapPreviewHandleHoverAnchor(
-      *reinterpret_cast<float *>(base + bedrocktools::sdk::offsets::MapPreview::HoverRendererCursorX),
-      *reinterpret_cast<float *>(base + bedrocktools::sdk::offsets::MapPreview::HoverRendererCursorY));
+      *reinterpret_cast<float *>(base + armor_durability_status::sdk::offsets::MapPreview::HoverRendererCursorX),
+      *reinterpret_cast<float *>(base + armor_durability_status::sdk::offsets::MapPreview::HoverRendererCursorY));
 }
 
 void renderPass(void* context, void*) {
@@ -478,40 +478,40 @@ namespace {
 
 bool installMapPreviewHooks() {
   if (hooksInstalled) return true;
-  nbtTreeFind = reinterpret_cast<NbtTreeFindFn>(bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::NbtTreeFind));
+  nbtTreeFind = reinterpret_cast<NbtTreeFindFn>(armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::NbtTreeFind));
   levelGetMapSavedDataByTag = reinterpret_cast<LevelGetMapSavedDataByTagFn>(
-      bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::LevelGetMapSavedDataByTag));
-  levelRequestMapInfo = reinterpret_cast<LevelRequestMapInfoFn>(bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::LevelRequestMapInfo));
-  tessellatorBegin = reinterpret_cast<TessellatorBeginFn>(bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::TessellatorBegin));
-  tessellatorColor = reinterpret_cast<TessellatorColorFn>(bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::TessellatorColor));
-  tessellatorVertex = reinterpret_cast<TessellatorVertexFn>(bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::TessellatorVertex));
-  std::uintptr_t renderMesh = bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::MeshHelpersRenderMeshImmediately2);
+      armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::LevelGetMapSavedDataByTag));
+  levelRequestMapInfo = reinterpret_cast<LevelRequestMapInfoFn>(armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::LevelRequestMapInfo));
+  tessellatorBegin = reinterpret_cast<TessellatorBeginFn>(armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::TessellatorBegin));
+  tessellatorColor = reinterpret_cast<TessellatorColorFn>(armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::TessellatorColor));
+  tessellatorVertex = reinterpret_cast<TessellatorVertexFn>(armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::TessellatorVertex));
+  std::uintptr_t renderMesh = armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::MeshHelpersRenderMeshImmediately2);
   renderMeshImmediately = reinterpret_cast<RenderMeshImmediatelyFn>(renderMesh);
-  std::uintptr_t materialGroupSignature = bedrocktools::memory::resolve(
-      bedrocktools::memory::SignatureId::RenderMaterialGroupCommon);
+  std::uintptr_t materialGroupSignature = armor_durability_status::memory::resolve(
+      armor_durability_status::memory::SignatureId::RenderMaterialGroupCommon);
   if (materialGroupSignature) {
     std::uintptr_t groupAddress =
         resolveAdrp(reinterpret_cast<std::uint32_t *>(materialGroupSignature), 2, 0);
     if (groupAddress)
       renderMaterialGroup =
-          groupAddress + bedrocktools::sdk::offsets::MaterialGroup::mRenderMaterialGroupOffset;
+          groupAddress + armor_durability_status::sdk::offsets::MaterialGroup::mRenderMaterialGroupOffset;
   }
   renderHoverBoxHandle = hookVtable(
       "17HoverTextRenderer", reinterpret_cast<void **>(&renderHoverBoxOriginal),
       reinterpret_cast<void *>(renderHoverBoxHook),
-      bedrocktools::sdk::offsets::VTable::HoverTextRendererRenderHoverBox);
-  bedrocktools::core::preview::initialize();
+      armor_durability_status::sdk::offsets::VTable::HoverTextRendererRenderHoverBox);
+  armor_durability_status::core::preview::initialize();
   hooksInstalled = nbtTreeFind && levelGetMapSavedDataByTag
       && tessellatorBegin && tessellatorColor && tessellatorVertex && renderMeshImmediately
-      && renderMaterialGroup && bedrocktools::core::uirender::subscribe(renderPass);
+      && renderMaterialGroup && armor_durability_status::core::uirender::subscribe(renderPass);
   if (!hooksInstalled) {
-    if (renderHoverBoxHandle) bedrocktools::hooks::remove(renderHoverBoxHandle);
+    if (renderHoverBoxHandle) armor_durability_status::hooks::remove(renderHoverBoxHandle);
     renderHoverBoxHandle = nullptr;
     renderHoverBoxOriginal = nullptr;
   }
@@ -519,7 +519,7 @@ bool installMapPreviewHooks() {
 }
 
 void removeMapPreviewHooks() {
-  if (renderHoverBoxHandle) bedrocktools::hooks::remove(renderHoverBoxHandle);
+  if (renderHoverBoxHandle) armor_durability_status::hooks::remove(renderHoverBoxHandle);
   renderHoverBoxHandle = nullptr;
   renderHoverBoxOriginal = nullptr;
   uiFillMaterial = {};
@@ -530,7 +530,7 @@ void removeMapPreviewHooks() {
 }
 
 void MapPreviewModule::onInit() {
-  bedrocktools::core::preview::initialize();
+  armor_durability_status::core::preview::initialize();
 }
 
 void MapPreviewModule::onEnable() {
@@ -573,7 +573,7 @@ void MapPreviewHandleHoverAnchor(float x, float y) {
 void MapPreviewRender(void *context) {
   if (!moduleInstance || !moduleInstance->enabled || !context)
     return;
-  const auto selection = bedrocktools::core::preview::current(context);
+  const auto selection = armor_durability_status::core::preview::current(context);
   auto* stack = static_cast<ItemStackBase*>(selection.stack);
   std::int64_t uuid = 0;
   if (!selection.level || !stack || !getMapUuid(getStackUserData(stack), uuid)) {
@@ -606,9 +606,9 @@ void MapPreviewRender(void *context) {
   }
   struct Clip { float x0, x1, y0, y1; };
   void** table = getVtable(context);
-  if (table && table[bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextGetFullClippingRectangle]) {
+  if (table && table[armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextGetFullClippingRectangle]) {
     auto clip = reinterpret_cast<Clip (*)(void*)>(table[
-        bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextGetFullClippingRectangle])(context);
+        armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextGetFullClippingRectangle])(context);
     const float width = MapWidth * scale + FramePadding * 2.0f;
     const float height = MapHeight * scale + FramePadding * 2.0f;
     if (clip.x1 > clip.x0 && clip.y1 > clip.y0) {

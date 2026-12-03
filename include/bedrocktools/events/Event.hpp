@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace bedrocktools::events {
+namespace armor_durability_status::events {
 
 enum class EventType : std::uint32_t {
     Frame = 1,

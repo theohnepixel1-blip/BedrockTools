@@ -1,10 +1,10 @@
 #include "PreviewSelection.hpp"
 #include "GameHooks.hpp"
 #include "core/memory/Hooks.hpp"
-#include <bedrocktools/events/EventBus.hpp>
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
-#include <bedrocktools/sdk/offsets/Inventory.hpp>
+#include <armor_durability_status/events/EventBus.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
+#include <armor_durability_status/sdk/offsets/Inventory.hpp>
 #include <algorithm>
 #include <cstddef>
 #include <mutex>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace bedrocktools::core::preview {
+namespace armor_durability_status::core::preview {
 namespace {
 
 struct NativeSlotData {
@@ -37,8 +37,8 @@ using GetItemStackFn = void* (*)(void*, const std::string&, int);
 SetSelectedSlotFn setSelectedSlotOriginal = nullptr;
 GetSelectedSlotInfoFn getSelectedSlotInfoOriginal = nullptr;
 GetItemStackFn getItemStack = nullptr;
-bedrocktools::hooks::Handle selectionHook = nullptr;
-bedrocktools::hooks::Handle selectedInfoHook = nullptr;
+armor_durability_status::hooks::Handle selectionHook = nullptr;
+armor_durability_status::hooks::Handle selectedInfoHook = nullptr;
 std::mutex initializationMutex;
 std::mutex selectionMutex;
 bool subscribed = false;
@@ -155,12 +155,12 @@ bool initialize() {
         memory::resolve(memory::SignatureId::ContainerScreenControllerGetItemStack));
     if (!selectionHook) {
         const auto target = memory::resolve(memory::SignatureId::ContainerScreenControllerHandleSelectSlot);
-        if (target) selectionHook = bedrocktools::hooks::install(reinterpret_cast<void*>(target),
+        if (target) selectionHook = armor_durability_status::hooks::install(reinterpret_cast<void*>(target),
             reinterpret_cast<void*>(setSelectedSlot), reinterpret_cast<void**>(&setSelectedSlotOriginal));
     }
     if (!selectedInfoHook) {
         const auto target = memory::resolve(memory::SignatureId::ContainerScreenControllerGetSelectedSlotInfo);
-        if (target) selectedInfoHook = bedrocktools::hooks::install(reinterpret_cast<void*>(target),
+        if (target) selectedInfoHook = armor_durability_status::hooks::install(reinterpret_cast<void*>(target),
             reinterpret_cast<void*>(selectedSlotInfo), reinterpret_cast<void**>(&getSelectedSlotInfoOriginal));
     }
     return getItemStack && selectionHook && selectedInfoHook;

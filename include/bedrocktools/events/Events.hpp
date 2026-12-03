@@ -1,13 +1,13 @@
 #pragma once
 
-#include <bedrocktools/events/Event.hpp>
-#include <bedrocktools/events/FrameEvent.hpp>
-#include <bedrocktools/events/LocalPlayerTickEvent.hpp>
-#include <bedrocktools/events/LocalPlayerPreTickEvent.hpp>
-#include <bedrocktools/events/ClientInstanceUpdateEvent.hpp>
-#include <bedrocktools/events/AttackEvent.hpp>
-#include <bedrocktools/events/GameModeActionEvent.hpp>
-#include <bedrocktools/events/MouseInputEvent.hpp>
-#include <bedrocktools/events/ScreenStateEvent.hpp>
+#include <armor_durability_status/events/Event.hpp>
+#include <armor_durability_status/events/FrameEvent.hpp>
+#include <armor_durability_status/events/LocalPlayerTickEvent.hpp>
+#include <armor_durability_status/events/LocalPlayerPreTickEvent.hpp>
+#include <armor_durability_status/events/ClientInstanceUpdateEvent.hpp>
+#include <armor_durability_status/events/AttackEvent.hpp>
+#include <armor_durability_status/events/GameModeActionEvent.hpp>
+#include <armor_durability_status/events/MouseInputEvent.hpp>
+#include <armor_durability_status/events/ScreenStateEvent.hpp>
 
-#include <bedrocktools/events/ContainerSlotSelectedEvent.hpp>
+#include <armor_durability_status/events/ContainerSlotSelectedEvent.hpp>

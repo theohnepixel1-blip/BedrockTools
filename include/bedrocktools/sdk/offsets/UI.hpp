@@ -2,7 +2,7 @@
 
 #include <cstddef>
 
-namespace bedrocktools::sdk::offsets {
+namespace armor_durability_status::sdk::offsets {
 
 namespace ControlOptionEditorControl {
 inline constexpr std::size_t mReservedAreas = 0x120;

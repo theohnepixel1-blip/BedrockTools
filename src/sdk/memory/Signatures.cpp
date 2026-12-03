@@ -1,4 +1,4 @@
-#include <bedrocktools/memory/Signatures.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
 
 #include <array>
 #include <string>
@@ -6,7 +6,7 @@
 #include <pl/memory/Signature.hpp>
 #include <pl/memory/Vtable.hpp>
 
-namespace bedrocktools::memory {
+namespace armor_durability_status::memory {
 namespace {
 std::array<std::uintptr_t, SignatureCount> addresses{};
 const std::array<SignatureDefinition, SignatureCount> definitions{{

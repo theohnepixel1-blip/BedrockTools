@@ -1,9 +1,9 @@
 #pragma once
 
-#include <bedrocktools/sdk/Memory.hpp>
-#include <bedrocktools/sdk/offsets/Entity.hpp>
+#include <armor_durability_status/sdk/Memory.hpp>
+#include <armor_durability_status/sdk/offsets/Entity.hpp>
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 
 class EntityStorageView {
 public:

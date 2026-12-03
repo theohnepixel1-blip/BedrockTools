@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace bedrocktools {
+namespace armor_durability_status {
 
 inline constexpr std::string_view Name = "ArmorDurabilityStatus";
 inline constexpr std::string_view Author = "theohnepixel1-blip";

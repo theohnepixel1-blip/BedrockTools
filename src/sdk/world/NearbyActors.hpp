@@ -1,9 +1,9 @@
 #pragma once
 
-#include <bedrocktools/sdk/Types.hpp>
+#include <armor_durability_status/sdk/Types.hpp>
 #include <span>
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 
 class Actor;
 

@@ -1,12 +1,12 @@
 #pragma once
 
-#include <bedrocktools/sdk/Memory.hpp>
-#include <bedrocktools/sdk/Types.hpp>
-#include <bedrocktools/sdk/offsets/World.hpp>
-#include <bedrocktools/sdk/render/Block.hpp>
+#include <armor_durability_status/sdk/Memory.hpp>
+#include <armor_durability_status/sdk/Types.hpp>
+#include <armor_durability_status/sdk/offsets/World.hpp>
+#include <armor_durability_status/sdk/render/Block.hpp>
 #include <span>
 
-namespace bedrocktools::sdk {
+namespace armor_durability_status::sdk {
 
 class SubChunkStorage {
 public:

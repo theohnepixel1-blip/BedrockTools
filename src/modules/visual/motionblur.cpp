@@ -2,9 +2,9 @@
 #include "core/GameHooks.hpp"
 #include "core/memory/Hooks.hpp"
 #include "modules/ModuleRegistry.hpp"
-#include <bedrocktools/events/EventBus.hpp>
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
+#include <armor_durability_status/events/EventBus.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <android/log.h>
@@ -37,7 +37,7 @@ void (*cameraOriginal)(void*, void*, void*) = nullptr;
 float (*fovOriginal)(void*, float, int) = nullptr;
 std::atomic<float> worldFov{70.0f};
 thread_local bool processing = false;
-std::vector<bedrocktools::hooks::Handle> hooks;
+std::vector<armor_durability_status::hooks::Handle> hooks;
 
 struct GlState {
     GLint drawFramebuffer = 0;
@@ -271,7 +271,7 @@ float fovHook(void* self, float delta, int variable) {
 
 void hookAddress(std::uintptr_t target, void* detour, void** original) {
     if (!target) return;
-    auto handle = bedrocktools::hooks::install(reinterpret_cast<void*>(target), detour, original);
+    auto handle = armor_durability_status::hooks::install(reinterpret_cast<void*>(target), detour, original);
     if (handle) hooks.push_back(handle);
 }
 
@@ -485,30 +485,30 @@ MotionBlurModule::MotionBlurModule()
 
 MotionBlurModule::~MotionBlurModule() {
     onDisable();
-    for (auto handle : hooks) bedrocktools::hooks::remove(handle);
+    for (auto handle : hooks) armor_durability_status::hooks::remove(handle);
     hooks.clear();
     if (instance == this) instance = nullptr;
 }
 
 void MotionBlurModule::onInit() {
-    using bedrocktools::memory::SignatureId;
-    hookAddress(bedrocktools::memory::resolve(SignatureId::RenderLevel), reinterpret_cast<void*>(renderLevelHook), reinterpret_cast<void**>(&renderLevelOriginal));
-    hookAddress(bedrocktools::memory::resolve(SignatureId::UpdatePlayerFromCamera), reinterpret_cast<void*>(cameraHook), reinterpret_cast<void**>(&cameraOriginal));
-    hookAddress(bedrocktools::memory::resolve(SignatureId::GetFov), reinterpret_cast<void*>(fovHook), reinterpret_cast<void**>(&fovOriginal));
-    void* library = bedrocktools::hooks::openLibrary("libGLESv2.so");
+    using armor_durability_status::memory::SignatureId;
+    hookAddress(armor_durability_status::memory::resolve(SignatureId::RenderLevel), reinterpret_cast<void*>(renderLevelHook), reinterpret_cast<void**>(&renderLevelOriginal));
+    hookAddress(armor_durability_status::memory::resolve(SignatureId::UpdatePlayerFromCamera), reinterpret_cast<void*>(cameraHook), reinterpret_cast<void**>(&cameraOriginal));
+    hookAddress(armor_durability_status::memory::resolve(SignatureId::GetFov), reinterpret_cast<void*>(fovHook), reinterpret_cast<void**>(&fovOriginal));
+    void* library = armor_durability_status::hooks::openLibrary("libGLESv2.so");
     if (library) {
-        hookAddress(bedrocktools::hooks::symbol(library, "glClear"), reinterpret_cast<void*>(clearHook), reinterpret_cast<void**>(&clearOriginal));
-        hookAddress(bedrocktools::hooks::symbol(library, "glClearBufferfv"), reinterpret_cast<void*>(clearBufferFvHook), reinterpret_cast<void**>(&clearBufferFvOriginal));
-        hookAddress(bedrocktools::hooks::symbol(library, "glClearBufferfi"), reinterpret_cast<void*>(clearBufferFiHook), reinterpret_cast<void**>(&clearBufferFiOriginal));
-        bedrocktools::hooks::closeLibrary(library);
+        hookAddress(armor_durability_status::hooks::symbol(library, "glClear"), reinterpret_cast<void*>(clearHook), reinterpret_cast<void**>(&clearOriginal));
+        hookAddress(armor_durability_status::hooks::symbol(library, "glClearBufferfv"), reinterpret_cast<void*>(clearBufferFvHook), reinterpret_cast<void**>(&clearBufferFvOriginal));
+        hookAddress(armor_durability_status::hooks::symbol(library, "glClearBufferfi"), reinterpret_cast<void*>(clearBufferFiHook), reinterpret_cast<void**>(&clearBufferFiOriginal));
+        armor_durability_status::hooks::closeLibrary(library);
     }
-    bedrocktools::events::bus().subscribe<bedrocktools::events::ClientInstanceUpdateEvent>([this](auto& event) {
+    armor_durability_status::events::bus().subscribe<armor_durability_status::events::ClientInstanceUpdateEvent>([this](auto& event) {
         void* client = event.clientInstance;
         void* player = nullptr;
         if (client) {
             auto table = *reinterpret_cast<void***>(client);
             using Fn = void* (*)(void*);
-            if (table) player = reinterpret_cast<Fn>(table[bedrocktools::sdk::offsets::VTable::ClientInstanceGetLocalPlayer])(client);
+            if (table) player = reinterpret_cast<Fn>(table[armor_durability_status::sdk::offsets::VTable::ClientInstanceGetLocalPlayer])(client);
         }
         m_state->worldActive.store(player != nullptr && !ModuleRegistry::get().keybindBlocked(), std::memory_order_release);
         if (!player || ModuleRegistry::get().keybindBlocked()) m_state->reset.store(true, std::memory_order_release);
@@ -532,31 +532,31 @@ void MotionBlurCaptureCamera(void* camera, void* player) {
 
 void MotionBlurModule::captureCamera(void* camera, void* player) {
     if (!m_active.load(std::memory_order_acquire) || !camera || !player) return;
-    void* client = bedrocktools::core::gamehooks::clientInstance();
+    void* client = armor_durability_status::core::gamehooks::clientInstance();
     if (!client) return;
     auto table = *reinterpret_cast<void***>(client);
     using PlayerFn = void* (*)(void*);
-    if (!table || reinterpret_cast<PlayerFn>(table[bedrocktools::sdk::offsets::VTable::ClientInstanceGetLocalPlayer])(client) != player) return;
+    if (!table || reinterpret_cast<PlayerFn>(table[armor_durability_status::sdk::offsets::VTable::ClientInstanceGetLocalPlayer])(client) != player) return;
     std::array<float, 4> values{};
-    std::memcpy(values.data(), static_cast<std::byte*>(camera) + bedrocktools::sdk::offsets::CameraComponent::mOrientation, sizeof(values));
+    std::memcpy(values.data(), static_cast<std::byte*>(camera) + armor_durability_status::sdk::offsets::CameraComponent::mOrientation, sizeof(values));
     glm::quat orientation(values[3], values[0], values[1], values[2]);
     float length = glm::dot(orientation, orientation);
     if (!std::isfinite(length) || length < 0.5f || length > 1.5f) return;
     std::lock_guard lock(m_state->cameraMutex);
     auto& sample = m_state->camera;
     sample.orientation = glm::normalize(orientation);
-    sample.level = *reinterpret_cast<void**>(static_cast<std::byte*>(player) + bedrocktools::sdk::offsets::Actor::mLevel);
-    sample.dimension = *reinterpret_cast<void**>(static_cast<std::byte*>(player) + bedrocktools::sdk::offsets::Actor::mDimension);
+    sample.level = *reinterpret_cast<void**>(static_cast<std::byte*>(player) + armor_durability_status::sdk::offsets::Actor::mLevel);
+    sample.dimension = *reinterpret_cast<void**>(static_cast<std::byte*>(player) + armor_durability_status::sdk::offsets::Actor::mDimension);
     sample.recorded = Clock::now();
     sample.valid = sample.level != nullptr && sample.dimension != nullptr;
 }
 
 void MotionBlurModule::captureWorld(void* renderer) {
     if (!m_active.load(std::memory_order_acquire) || !renderer) return;
-    auto player = *reinterpret_cast<std::byte**>(static_cast<std::byte*>(renderer) + bedrocktools::sdk::offsets::LevelRenderer::mLevelRendererPlayer);
+    auto player = *reinterpret_cast<std::byte**>(static_cast<std::byte*>(renderer) + armor_durability_status::sdk::offsets::LevelRenderer::mLevelRendererPlayer);
     if (!player) return;
     glm::vec3 position;
-    std::memcpy(glm::value_ptr(position), player + bedrocktools::sdk::offsets::LevelRendererPlayer::mCamPos, sizeof(float) * 3);
+    std::memcpy(glm::value_ptr(position), player + armor_durability_status::sdk::offsets::LevelRendererPlayer::mCamPos, sizeof(float) * 3);
     if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)) return;
     std::lock_guard lock(m_state->cameraMutex);
     m_state->camera.position = position;

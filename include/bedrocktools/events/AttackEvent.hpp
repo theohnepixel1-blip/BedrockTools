@@ -1,11 +1,11 @@
 #pragma once
 
-#include <bedrocktools/events/Event.hpp>
+#include <armor_durability_status/events/Event.hpp>
 #include <cstdint>
 
-namespace bedrocktools::sdk { class Actor; }
+namespace armor_durability_status::sdk { class Actor; }
 
-namespace bedrocktools::events {
+namespace armor_durability_status::events {
 
 enum class AttackKind : std::uint8_t {
     GameMode,

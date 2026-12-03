@@ -2,7 +2,7 @@
 
 #include <cstddef>
 
-namespace bedrocktools::sdk::offsets::Inventory {
+namespace armor_durability_status::sdk::offsets::Inventory {
 
 inline constexpr std::size_t PlayerInventory = 0x590;
 inline constexpr std::size_t PlayerInventoryContainer = 0xB8;

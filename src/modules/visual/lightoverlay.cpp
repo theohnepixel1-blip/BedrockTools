@@ -1,11 +1,11 @@
 #include "lightoverlay.hpp"
-#include <bedrocktools/memory/Signatures.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
 #include "core/memory/Hooks.hpp"
 #include "core/RenderState.hpp"
 #include "core/GameHooks.hpp"
-#include <bedrocktools/sdk/client/ClientInstance.hpp>
-#include <bedrocktools/sdk/Memory.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
+#include <armor_durability_status/sdk/client/ClientInstance.hpp>
+#include <armor_durability_status/sdk/Memory.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -16,11 +16,11 @@
 #include <cstring>
 #include <vector>
 
-using bedrocktools::sdk::BlockPos;
-using bedrocktools::sdk::ClientInstance;
-using bedrocktools::sdk::Level;
-using bedrocktools::sdk::Player;
-using bedrocktools::sdk::Vec3;
+using armor_durability_status::sdk::BlockPos;
+using armor_durability_status::sdk::ClientInstance;
+using armor_durability_status::sdk::Level;
+using armor_durability_status::sdk::Player;
+using armor_durability_status::sdk::Vec3;
 
 
 typedef void (*Tessellator_begin_t)(void* tessellator, void* debugCallback, int primitiveMode, int vertexCount, int noIndices);
@@ -136,9 +136,9 @@ static MaterialPtr getMaterial(const char* name) {
     if (!s_renderMaterialGroup) return {};
     HashedString hs(name);
     void** vtable = *reinterpret_cast<void***>(s_renderMaterialGroup);
-    if (!vtable || !vtable[bedrocktools::sdk::offsets::VTable::RenderMaterialGroup_getMaterial]) return {};
+    if (!vtable || !vtable[armor_durability_status::sdk::offsets::VTable::RenderMaterialGroup_getMaterial]) return {};
     using getMat_t = MaterialPtr(*)(void*, const HashedString*);
-    return reinterpret_cast<getMat_t>(vtable[bedrocktools::sdk::offsets::VTable::RenderMaterialGroup_getMaterial])((void*)s_renderMaterialGroup, &hs);
+    return reinterpret_cast<getMat_t>(vtable[armor_durability_status::sdk::offsets::VTable::RenderMaterialGroup_getMaterial])((void*)s_renderMaterialGroup, &hs);
 }
 
 static void ensureMaterials() {
@@ -147,12 +147,12 @@ static void ensureMaterials() {
     if (!s_matSelection) s_matSelection = getMaterial("selection_box");
 }
 
-static void drawDigit(void* tessellator, int digit, bedrocktools::sdk::Vec3 center, bedrocktools::sdk::Vec3 right, bedrocktools::sdk::Vec3 up, float scale) {
+static void drawDigit(void* tessellator, int digit, armor_durability_status::sdk::Vec3 center, armor_durability_status::sdk::Vec3 right, armor_durability_status::sdk::Vec3 up, float scale) {
     auto emitLine = [&](float x1, float y1, float x2, float y2) {
-        bedrocktools::sdk::Vec3 p1 = {center.x + (right.x * x1 * scale) + (up.x * y1 * scale),
+        armor_durability_status::sdk::Vec3 p1 = {center.x + (right.x * x1 * scale) + (up.x * y1 * scale),
                    center.y + (right.y * x1 * scale) + (up.y * y1 * scale),
                    center.z + (right.z * x1 * scale) + (up.z * y1 * scale)};
-        bedrocktools::sdk::Vec3 p2 = {center.x + (right.x * x2 * scale) + (up.x * y2 * scale),
+        armor_durability_status::sdk::Vec3 p2 = {center.x + (right.x * x2 * scale) + (up.x * y2 * scale),
                    center.y + (right.y * x2 * scale) + (up.y * y2 * scale),
                    center.z + (right.z * x2 * scale) + (up.z * y2 * scale)};
         s_tessVertex(tessellator, p1.x, p1.y, p1.z);
@@ -228,7 +228,7 @@ static void drawDigit(void* tessellator, int digit, bedrocktools::sdk::Vec3 cent
     }
 }
 
-static void drawNumber(void* tessellator, int number, bedrocktools::sdk::Vec3 center, bedrocktools::sdk::Vec3 right, bedrocktools::sdk::Vec3 up, float scale) {
+static void drawNumber(void* tessellator, int number, armor_durability_status::sdk::Vec3 center, armor_durability_status::sdk::Vec3 right, armor_durability_status::sdk::Vec3 up, float scale) {
     if (number < 0) number = 0;
     if (number > 99) number = 99;
 
@@ -237,8 +237,8 @@ static void drawNumber(void* tessellator, int number, bedrocktools::sdk::Vec3 ce
     } else {
         int tens = number / 10;
         int ones = number % 10;
-        bedrocktools::sdk::Vec3 offsetLeft = {center.x - right.x * 0.45f * scale, center.y - right.y * 0.45f * scale, center.z - right.z * 0.45f * scale};
-        bedrocktools::sdk::Vec3 offsetRight = {center.x + right.x * 0.45f * scale, center.y + right.y * 0.45f * scale, center.z + right.z * 0.45f * scale};
+        armor_durability_status::sdk::Vec3 offsetLeft = {center.x - right.x * 0.45f * scale, center.y - right.y * 0.45f * scale, center.z - right.z * 0.45f * scale};
+        armor_durability_status::sdk::Vec3 offsetRight = {center.x + right.x * 0.45f * scale, center.y + right.y * 0.45f * scale, center.z + right.z * 0.45f * scale};
         drawDigit(tessellator, tens, offsetLeft, right, up, scale);
         drawDigit(tessellator, ones, offsetRight, right, up, scale);
     }
@@ -393,7 +393,7 @@ void renderOverlay(void* levelRenderer, void* screenContext) {
     if (!screenContext || !s_getPlayer || !s_tessBegin || !s_tessColor || !s_tessVertex || !s_renderMesh
         || !s_getBrightness || !s_isSolidBlockingBlock) return;
 
-    auto* client = static_cast<ClientInstance*>(bedrocktools::core::gamehooks::clientInstance());
+    auto* client = static_cast<ClientInstance*>(armor_durability_status::core::gamehooks::clientInstance());
     if (!client || client->levelRenderer() != levelRenderer) return;
     auto* player = s_getPlayer(client);
     auto* region = client->region();
@@ -416,12 +416,12 @@ void renderOverlay(void* levelRenderer, void* screenContext) {
     overlayScan.update(region, player->level(), playerBlock, settings);
     if (overlayScan.faces().empty()) return;
 
-    using bedrocktools::sdk::field;
-    using namespace bedrocktools::sdk::offsets;
+    using armor_durability_status::sdk::field;
+    using namespace armor_durability_status::sdk::offsets;
     auto* tessellator = field<void*>(screenContext, ScreenContext::mTessellator);
     if (!tessellator) return;
     const Vec3 camera = field<Vec3>(renderer, LevelRendererPlayer::mCamPos);
-    bedrocktools::core::ScopedShaderColor shaderColor(screenContext);
+    armor_durability_status::core::ScopedShaderColor shaderColor(screenContext);
     if (!shaderColor) return;
     ensureMaterials();
     auto* material = s_matSelection ? static_cast<void*>(&s_matSelection)
@@ -487,46 +487,46 @@ LightOverlayModule::~LightOverlayModule() {
 }
 
 void LightOverlayModule::onInit() {
-    uintptr_t addr = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::RenderLevel);
+    uintptr_t addr = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::RenderLevel);
     if (addr != 0) {
         m_patchTarget = (void*)addr;
     }
 
-    uintptr_t tb = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::TessellatorBegin);
+    uintptr_t tb = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::TessellatorBegin);
     if (tb) { m_tessBeginAddr = (void*)tb; s_tessBegin = (Tessellator_begin_t)tb; }
 
-    uintptr_t tc = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::TessellatorColor);
+    uintptr_t tc = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::TessellatorColor);
     if (tc) { m_tessColorAddr = (void*)tc; s_tessColor = (Tessellator_color_t)tc; }
 
-    uintptr_t tv = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::TessellatorVertex);
+    uintptr_t tv = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::TessellatorVertex);
     if (tv) { m_tessVertexAddr = (void*)tv; s_tessVertex = (Tessellator_vertex_t)tv; }
 
-    uintptr_t rm = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::MeshHelpersRenderMeshImmediately2);
+    uintptr_t rm = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::MeshHelpersRenderMeshImmediately2);
     if (rm) {
         m_renderMesh2Addr = (void*)rm;
         s_renderMesh = (MeshHelpers_renderMeshImmediately_t)rm;
     }
 
-    uintptr_t rmg = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::RenderMaterialGroupCommon);
+    uintptr_t rmg = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::RenderMaterialGroupCommon);
     if (rmg) {
         m_renderMaterialGroupAddr = (void*)rmg;
         uintptr_t groupAddr = resolveADRP(reinterpret_cast<uint32_t*>(rmg), 2, 0);
         if (groupAddr) {
-            s_renderMaterialGroup = groupAddr + bedrocktools::sdk::offsets::MaterialGroup::mRenderMaterialGroupOffset;
+            s_renderMaterialGroup = groupAddr + armor_durability_status::sdk::offsets::MaterialGroup::mRenderMaterialGroupOffset;
         }
     }
 
-    uintptr_t gb = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::BlockSourceGetBlock);
+    uintptr_t gb = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::BlockSourceGetBlock);
     if (gb) s_getBlock = (BlockSource_getBlock_t)gb;
 
-    uintptr_t gbr = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::BlockSourceGetBrightness);
+    uintptr_t gbr = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::BlockSourceGetBrightness);
     if (gbr) s_getBrightness = (BlockSource_getBrightness_t)gbr;
 
-    uintptr_t isb = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::BlockSourceIsSolidBlockingBlock);
+    uintptr_t isb = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::BlockSourceIsSolidBlockingBlock);
     if (isb) s_isSolidBlockingBlock = (BlockSource_isSolidBlockingBlock_t)isb;
 
     s_getPlayer = reinterpret_cast<GetPlayerFn>(
-        bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ClientInstanceGetLocalPlayer));
+        armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ClientInstanceGetLocalPlayer));
 }
 
 void LightOverlayModule::applyPatch() {
@@ -534,7 +534,7 @@ void LightOverlayModule::applyPatch() {
     if (!m_patchTarget) {
         return;
     }
-    m_patched = bedrocktools::hooks::install(m_patchTarget, (void*)_renderLevel_hook, (void**)&_renderLevel_orig) != nullptr;
+    m_patched = armor_durability_status::hooks::install(m_patchTarget, (void*)_renderLevel_hook, (void**)&_renderLevel_orig) != nullptr;
 }
 
 void LightOverlayModule::onEnable() {

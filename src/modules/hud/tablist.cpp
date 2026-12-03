@@ -1,10 +1,10 @@
 
 #include "tablist.hpp"
 #include "modules/ModuleRegistry.hpp"
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/sdk/Memory.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
-#include <bedrocktools/events/EventBus.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/sdk/Memory.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
+#include <armor_durability_status/events/EventBus.hpp>
 
 #include <algorithm>
 #include <array>
@@ -54,23 +54,23 @@ static std::string cleanPlayerName(const std::string& input) {
 static const void* getSkinImageFromActor(void* actor) {
     if (!actor) return nullptr;
 
-    auto skinRef = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(actor) + bedrocktools::sdk::offsets::Player::mSkin);
+    auto skinRef = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(actor) + armor_durability_status::sdk::offsets::Player::mSkin);
     if (!skinRef) return nullptr;
 
-    auto threadOwner = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(skinRef) + bedrocktools::sdk::offsets::SerializedSkinRef::mSkinImpl);
+    auto threadOwner = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(skinRef) + armor_durability_status::sdk::offsets::SerializedSkinRef::mSkinImpl);
     if (!threadOwner) return nullptr;
 
-    auto skinImpl = reinterpret_cast<uintptr_t>(threadOwner) + bedrocktools::sdk::offsets::ThreadOwner::mObject;
-    auto image = reinterpret_cast<const void*>(skinImpl + bedrocktools::sdk::offsets::SerializedSkinImpl::mSkinImage);
+    auto skinImpl = reinterpret_cast<uintptr_t>(threadOwner) + armor_durability_status::sdk::offsets::ThreadOwner::mObject;
+    auto image = reinterpret_cast<const void*>(skinImpl + armor_durability_status::sdk::offsets::SerializedSkinImpl::mSkinImage);
 
-    if (*reinterpret_cast<const bool*>(skinImpl + bedrocktools::sdk::offsets::SerializedSkinImpl::mIsPersona)) {
-        auto begin = *reinterpret_cast<const uintptr_t*>(skinImpl + bedrocktools::sdk::offsets::SerializedSkinImpl::mSkinAnimatedImages);
-        auto end = *reinterpret_cast<const uintptr_t*>(skinImpl + bedrocktools::sdk::offsets::SerializedSkinImpl::mSkinAnimatedImages + sizeof(uintptr_t));
-        if (begin && end >= begin && end - begin <= bedrocktools::sdk::offsets::AnimatedImageData::Size * 64) {
-            for (auto entry = begin; entry < end; entry += bedrocktools::sdk::offsets::AnimatedImageData::Size) {
-                auto type = *reinterpret_cast<const uint32_t*>(entry + bedrocktools::sdk::offsets::AnimatedImageData::mType);
+    if (*reinterpret_cast<const bool*>(skinImpl + armor_durability_status::sdk::offsets::SerializedSkinImpl::mIsPersona)) {
+        auto begin = *reinterpret_cast<const uintptr_t*>(skinImpl + armor_durability_status::sdk::offsets::SerializedSkinImpl::mSkinAnimatedImages);
+        auto end = *reinterpret_cast<const uintptr_t*>(skinImpl + armor_durability_status::sdk::offsets::SerializedSkinImpl::mSkinAnimatedImages + sizeof(uintptr_t));
+        if (begin && end >= begin && end - begin <= armor_durability_status::sdk::offsets::AnimatedImageData::Size * 64) {
+            for (auto entry = begin; entry < end; entry += armor_durability_status::sdk::offsets::AnimatedImageData::Size) {
+                auto type = *reinterpret_cast<const uint32_t*>(entry + armor_durability_status::sdk::offsets::AnimatedImageData::mType);
                 if (type == 2 || type == 3) {
-                    image = reinterpret_cast<const void*>(entry + bedrocktools::sdk::offsets::AnimatedImageData::mImage);
+                    image = reinterpret_cast<const void*>(entry + armor_durability_status::sdk::offsets::AnimatedImageData::mImage);
                     if (type == 3) break;
                 }
             }
@@ -85,9 +85,9 @@ static bool extractHeadFromActor(void* actor, TablistHeadPixels& out) {
     if (!image) return false;
 
     auto imageAddr = reinterpret_cast<uintptr_t>(image);
-    auto width = *reinterpret_cast<const uint32_t*>(imageAddr + bedrocktools::sdk::offsets::SkinImage::mWidth);
-    auto height = *reinterpret_cast<const uint32_t*>(imageAddr + bedrocktools::sdk::offsets::SkinImage::mHeight);
-    auto pixels = *reinterpret_cast<const uint8_t* const*>(imageAddr + bedrocktools::sdk::offsets::Image::mBytesOffset);
+    auto width = *reinterpret_cast<const uint32_t*>(imageAddr + armor_durability_status::sdk::offsets::SkinImage::mWidth);
+    auto height = *reinterpret_cast<const uint32_t*>(imageAddr + armor_durability_status::sdk::offsets::SkinImage::mHeight);
+    auto pixels = *reinterpret_cast<const uint8_t* const*>(imageAddr + armor_durability_status::sdk::offsets::Image::mBytesOffset);
 
     if (!pixels || width < 64 || width > 256 || height < 32 || height > 256 || width % 64 != 0 || height % 32 != 0) {
         return false;
@@ -137,13 +137,13 @@ static std::string getActorName(void* actor) {
         if (!name.empty()) return name;
     }
 
-    auto* filteredName = reinterpret_cast<const std::string*>(reinterpret_cast<uintptr_t>(actor) + bedrocktools::sdk::offsets::Actor::mFilteredNameTag);
+    auto* filteredName = reinterpret_cast<const std::string*>(reinterpret_cast<uintptr_t>(actor) + armor_durability_status::sdk::offsets::Actor::mFilteredNameTag);
     if (filteredName && !filteredName->empty() && filteredName->size() <= 256) {
         auto name = cleanPlayerName(*filteredName);
         if (!name.empty()) return name;
     }
 
-    auto* playerName = reinterpret_cast<const std::string*>(reinterpret_cast<uintptr_t>(actor) + bedrocktools::sdk::offsets::Player::mName);
+    auto* playerName = reinterpret_cast<const std::string*>(reinterpret_cast<uintptr_t>(actor) + armor_durability_status::sdk::offsets::Player::mName);
     if (playerName && !playerName->empty() && playerName->size() <= 256) {
         return cleanPlayerName(*playerName);
     }
@@ -184,9 +184,9 @@ void TablistModule::onLocalPlayerTick(void* localPlayer) {
     m_refreshTicks = 0;
 
     std::vector<void*> actors;
-    auto level = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(localPlayer) + bedrocktools::sdk::offsets::Actor::mLevel);
+    auto level = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(localPlayer) + armor_durability_status::sdk::offsets::Actor::mLevel);
     if (level && s_getRuntimeActorList) {
-        auto actorManager = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(level) + bedrocktools::sdk::offsets::Level::mActorManager);
+        auto actorManager = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(level) + armor_durability_status::sdk::offsets::Level::mActorManager);
         if (actorManager) actors = s_getRuntimeActorList(actorManager);
     }
 
@@ -240,10 +240,10 @@ void TablistModule::onLocalPlayerTick(void* localPlayer) {
 }
 
 void TablistModule::onInit() {
-    s_getRuntimeActorList = reinterpret_cast<GetRuntimeActorList_t>(bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ActorManagerList));
-    s_actorIsPlayer = reinterpret_cast<ActorIsPlayer_t>(bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ActorIsPlayer));
-    s_actorGetNameTag = reinterpret_cast<ActorGetNameTag_t>(bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ActorGetNameTag));
-    bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>([](auto& event) { tablistTickCallback(event.player); });
+    s_getRuntimeActorList = reinterpret_cast<GetRuntimeActorList_t>(armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ActorManagerList));
+    s_actorIsPlayer = reinterpret_cast<ActorIsPlayer_t>(armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ActorIsPlayer));
+    s_actorGetNameTag = reinterpret_cast<ActorGetNameTag_t>(armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ActorGetNameTag));
+    armor_durability_status::events::bus().subscribe<armor_durability_status::events::LocalPlayerTickEvent>([](auto& event) { tablistTickCallback(event.player); });
 }
 
 void TablistModule::onEnable() {

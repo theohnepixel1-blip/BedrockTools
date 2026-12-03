@@ -3,10 +3,10 @@
 #include "core/memory/Hooks.hpp"
 #include "modules/ModuleRegistry.hpp"
 
-#include <bedrocktools/sdk/world/ActorEquipment.hpp>
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/sdk/Offsets.hpp>
-#include <bedrocktools/sdk/input/MoveInput.hpp>
+#include <armor_durability_status/sdk/world/ActorEquipment.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/sdk/Offsets.hpp>
+#include <armor_durability_status/sdk/input/MoveInput.hpp>
 #include <pl/memory/Vtable.hpp>
 #include <pl/ModMenuConfig.hpp>
 
@@ -23,8 +23,8 @@
 namespace {
 
 constexpr std::size_t SlotCount = 6;
-constexpr std::size_t FillingContainerItemsOffset = bedrocktools::sdk::offsets::Inventory::FillingContainerItems;
-constexpr std::size_t ItemStackSize = bedrocktools::sdk::offsets::Inventory::ItemStackSize;
+constexpr std::size_t FillingContainerItemsOffset = armor_durability_status::sdk::offsets::Inventory::FillingContainerItems;
+constexpr std::size_t ItemStackSize = armor_durability_status::sdk::offsets::Inventory::ItemStackSize;
 constexpr std::size_t MaxContainerSlots = 64;
 constexpr float VanillaItemSize = 16.0f;
 constexpr float HotbarCellWidth = 20.0f;
@@ -142,15 +142,15 @@ NbtTreeFindFn nbtTreeFind = nullptr;
 ItemStackBaseGetRawNameIdFn itemStackBaseGetRawNameId = nullptr;
 ItemRendererRenderGuiItemNewFn itemRendererRenderGuiItemNew = nullptr;
 ArmorHudModule* moduleInstance = nullptr;
-bedrocktools::hooks::Handle hudRendererHook = nullptr;
+armor_durability_status::hooks::Handle hudRendererHook = nullptr;
 
 constexpr std::array<const char*, SlotCount> HudElementIds{
-    "bedrocktools.armorhud.helmet",
-    "bedrocktools.armorhud.chestplate",
-    "bedrocktools.armorhud.leggings",
-    "bedrocktools.armorhud.boots",
-    "bedrocktools.armorhud.offhand",
-    "bedrocktools.armorhud.mainhand"
+    "armor_durability_status.armorhud.helmet",
+    "armor_durability_status.armorhud.chestplate",
+    "armor_durability_status.armorhud.leggings",
+    "armor_durability_status.armorhud.boots",
+    "armor_durability_status.armorhud.offhand",
+    "armor_durability_status.armorhud.mainhand"
 };
 
 constexpr std::array<const char*, SlotCount> HudElementNames{
@@ -171,94 +171,94 @@ void** getVtable(void* object) {
 
 void* getLocalPlayer(void* client) {
     void** vtable = getVtable(client);
-    if (!vtable || !vtable[bedrocktools::sdk::offsets::VTable::ClientInstanceGetLocalPlayer]) return nullptr;
-    return reinterpret_cast<void* (*)(void*)>(vtable[bedrocktools::sdk::offsets::VTable::ClientInstanceGetLocalPlayer])(client);
+    if (!vtable || !vtable[armor_durability_status::sdk::offsets::VTable::ClientInstanceGetLocalPlayer]) return nullptr;
+    return reinterpret_cast<void* (*)(void*)>(vtable[armor_durability_status::sdk::offsets::VTable::ClientInstanceGetLocalPlayer])(client);
 }
 
 void* getCarriedItem(void* player) {
     void** vtable = getVtable(player);
-    if (!vtable || !vtable[bedrocktools::sdk::offsets::VTable::PlayerGetCarriedItem]) return nullptr;
-    return reinterpret_cast<void* (*)(void*)>(vtable[bedrocktools::sdk::offsets::VTable::PlayerGetCarriedItem])(player);
+    if (!vtable || !vtable[armor_durability_status::sdk::offsets::VTable::PlayerGetCarriedItem]) return nullptr;
+    return reinterpret_cast<void* (*)(void*)>(vtable[armor_durability_status::sdk::offsets::VTable::PlayerGetCarriedItem])(player);
 }
 
 void* getMinecraftGame(void* client) {
     if (!client) return nullptr;
     void** vtable = getVtable(client);
-    if (vtable && vtable[bedrocktools::sdk::offsets::VTable::ClientInstanceGetMinecraftGame]) {
-        void* game = reinterpret_cast<void* (*)(void*)>(vtable[bedrocktools::sdk::offsets::VTable::ClientInstanceGetMinecraftGame])(client);
+    if (vtable && vtable[armor_durability_status::sdk::offsets::VTable::ClientInstanceGetMinecraftGame]) {
+        void* game = reinterpret_cast<void* (*)(void*)>(vtable[armor_durability_status::sdk::offsets::VTable::ClientInstanceGetMinecraftGame])(client);
         if (game) return game;
     }
-    return *reinterpret_cast<void**>(reinterpret_cast<std::byte*>(client) + bedrocktools::sdk::offsets::ShulkerPreview::ClientInstanceMinecraftGame);
+    return *reinterpret_cast<void**>(reinterpret_cast<std::byte*>(client) + armor_durability_status::sdk::offsets::ShulkerPreview::ClientInstanceMinecraftGame);
 }
 
 void* getStackItem(void* stack) {
     if (!stack) return nullptr;
-    void* counter = *reinterpret_cast<void**>(reinterpret_cast<std::byte*>(stack) + bedrocktools::sdk::offsets::ShulkerPreview::ItemStackBaseItem);
+    void* counter = *reinterpret_cast<void**>(reinterpret_cast<std::byte*>(stack) + armor_durability_status::sdk::offsets::ShulkerPreview::ItemStackBaseItem);
     if (!counter) return nullptr;
-    return *reinterpret_cast<void**>(reinterpret_cast<std::byte*>(counter) + bedrocktools::sdk::offsets::ShulkerPreview::SharedCounterPointer);
+    return *reinterpret_cast<void**>(reinterpret_cast<std::byte*>(counter) + armor_durability_status::sdk::offsets::ShulkerPreview::SharedCounterPointer);
 }
 
 short getMaxDamage(void* item) {
     void** vtable = getVtable(item);
-    if (!vtable || !vtable[bedrocktools::sdk::offsets::VTable::ItemGetMaxDamage]) return 0;
-    return reinterpret_cast<short (*)(void*)>(vtable[bedrocktools::sdk::offsets::VTable::ItemGetMaxDamage])(item);
+    if (!vtable || !vtable[armor_durability_status::sdk::offsets::VTable::ItemGetMaxDamage]) return 0;
+    return reinterpret_cast<short (*)(void*)>(vtable[armor_durability_status::sdk::offsets::VTable::ItemGetMaxDamage])(item);
 }
 
 unsigned int getItemAnimationFrame(void* item, void* localPlayer, void* stack) {
     if (!item || !localPlayer || !stack) return 0;
     void** vtable = getVtable(item);
-    if (!vtable || !vtable[bedrocktools::sdk::offsets::VTable::ItemGetAnimationFrameFor]) return 0;
+    if (!vtable || !vtable[armor_durability_status::sdk::offsets::VTable::ItemGetAnimationFrameFor]) return 0;
     using Fn = unsigned int (*)(void*, void*, int, void*, int);
-    return reinterpret_cast<Fn>(vtable[bedrocktools::sdk::offsets::VTable::ItemGetAnimationFrameFor])(item, localPlayer, 0, stack, 1);
+    return reinterpret_cast<Fn>(vtable[armor_durability_status::sdk::offsets::VTable::ItemGetAnimationFrameFor])(item, localPlayer, 0, stack, 1);
 }
 
 RectangleArea getFullClippingRectangle(void* context) {
     RectangleArea result{};
     void** vtable = getVtable(context);
-    if (!vtable || !vtable[bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextGetFullClippingRectangle]) return result;
+    if (!vtable || !vtable[armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextGetFullClippingRectangle]) return result;
     using Fn = RectangleArea (*)(void*);
-    return reinterpret_cast<Fn>(vtable[bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextGetFullClippingRectangle])(context);
+    return reinterpret_cast<Fn>(vtable[armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextGetFullClippingRectangle])(context);
 }
 
 TexturePtr getTexture(void* context, const ResourceLocation& location) {
     void** vtable = getVtable(context);
-    if (!vtable || !vtable[bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextGetTexture]) return {};
+    if (!vtable || !vtable[armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextGetTexture]) return {};
     using Fn = TexturePtr (*)(void*, const ResourceLocation&, bool);
-    return reinterpret_cast<Fn>(vtable[bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextGetTexture])(context, location, false);
+    return reinterpret_cast<Fn>(vtable[armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextGetTexture])(context, location, false);
 }
 
 void drawImage(void* context, const ClientTexture& texture, const UiVec2& position, const UiVec2& size) {
     void** vtable = getVtable(context);
-    if (!vtable || !vtable[bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextDrawImage]) return;
+    if (!vtable || !vtable[armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextDrawImage]) return;
     using Fn = void (*)(void*, const ClientTexture&, const UiVec2&, const UiVec2&, const UiVec2&, const UiVec2&, bool);
     static constexpr UiVec2 uv{0.0f, 0.0f};
     static constexpr UiVec2 uvSize{1.0f, 1.0f};
-    reinterpret_cast<Fn>(vtable[bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextDrawImage])(
+    reinterpret_cast<Fn>(vtable[armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextDrawImage])(
         context, texture, position, size, uv, uvSize, false);
 }
 
 void flushImages(void* context) {
     void** vtable = getVtable(context);
-    if (!vtable || !vtable[bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextFlushImages]) return;
+    if (!vtable || !vtable[armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextFlushImages]) return;
     using Fn = void (*)(void*, const Color&, float, const HashedString&);
     static const HashedString material("ui_flush");
     static constexpr Color color{1.0f, 1.0f, 1.0f, 1.0f};
-    reinterpret_cast<Fn>(vtable[bedrocktools::sdk::offsets::VTable::MinecraftUIRenderContextFlushImages])(context, color, 1.0f, material);
+    reinterpret_cast<Fn>(vtable[armor_durability_status::sdk::offsets::VTable::MinecraftUIRenderContextFlushImages])(context, color, 1.0f, material);
 }
 
 void setHudOpacity(void* context, float opacity) {
     if (!context) return;
-    void* screenContext = *reinterpret_cast<void**>(reinterpret_cast<std::byte*>(context) + bedrocktools::sdk::offsets::ShulkerPreview::MinecraftUIRenderContextScreenContext);
+    void* screenContext = *reinterpret_cast<void**>(reinterpret_cast<std::byte*>(context) + armor_durability_status::sdk::offsets::ShulkerPreview::MinecraftUIRenderContextScreenContext);
     if (!screenContext) return;
-    auto* constantBuffers = *reinterpret_cast<std::byte**>(reinterpret_cast<std::byte*>(screenContext) + bedrocktools::sdk::offsets::ScreenContext::mActorShaderConstants);
+    auto* constantBuffers = *reinterpret_cast<std::byte**>(reinterpret_cast<std::byte*>(screenContext) + armor_durability_status::sdk::offsets::ScreenContext::mActorShaderConstants);
     if (!constantBuffers) return;
-    auto* shaderConstantBuffer = *reinterpret_cast<std::byte**>(constantBuffers + bedrocktools::sdk::offsets::ActorShaderConstants::mHudOpacity);
+    auto* shaderConstantBuffer = *reinterpret_cast<std::byte**>(constantBuffers + armor_durability_status::sdk::offsets::ActorShaderConstants::mHudOpacity);
     if (!shaderConstantBuffer) return;
-    auto* opacityPtr = *reinterpret_cast<float**>(shaderConstantBuffer + bedrocktools::sdk::offsets::ShaderConstant::mData);
+    auto* opacityPtr = *reinterpret_cast<float**>(shaderConstantBuffer + armor_durability_status::sdk::offsets::ShaderConstant::mData);
     if (!opacityPtr) return;
     if (*opacityPtr != opacity) {
         *opacityPtr = opacity;
-        *reinterpret_cast<std::uint8_t*>(shaderConstantBuffer + bedrocktools::sdk::offsets::ShaderConstant::mDirty) = 1;
+        *reinterpret_cast<std::uint8_t*>(shaderConstantBuffer + armor_durability_status::sdk::offsets::ShaderConstant::mDirty) = 1;
     }
 }
 
@@ -313,30 +313,30 @@ int getStackDamage(void* stack) {
 
     auto* stackBytes = reinterpret_cast<std::byte*>(stack);
     void* compound = *reinterpret_cast<void**>(
-        stackBytes + bedrocktools::sdk::offsets::ShulkerPreview::ItemStackBaseUserData);
+        stackBytes + armor_durability_status::sdk::offsets::ShulkerPreview::ItemStackBaseUserData);
     if (!compound) return 0;
 
     NbtTreeKey key{"Damage", 6};
     auto* compoundBytes = reinterpret_cast<std::byte*>(compound);
-    void* treeRoot = compoundBytes + bedrocktools::sdk::offsets::ShulkerPreview::CompoundTagTreeRoot;
-    void* treeEnd = compoundBytes + bedrocktools::sdk::offsets::ShulkerPreview::CompoundTagTreeEnd;
+    void* treeRoot = compoundBytes + armor_durability_status::sdk::offsets::ShulkerPreview::CompoundTagTreeRoot;
+    void* treeEnd = compoundBytes + armor_durability_status::sdk::offsets::ShulkerPreview::CompoundTagTreeEnd;
     void* node = nbtTreeFind(treeRoot, &key);
     if (!node || node == treeEnd) return 0;
 
     auto* nodeBytes = reinterpret_cast<std::byte*>(node);
     const auto type = *reinterpret_cast<const std::uint32_t*>(
-        nodeBytes + bedrocktools::sdk::offsets::ShulkerPreview::NbtNodeType);
+        nodeBytes + armor_durability_status::sdk::offsets::ShulkerPreview::NbtNodeType);
     if (type != 3) return 0;
 
     const auto damage = *reinterpret_cast<const std::int32_t*>(
-        nodeBytes + bedrocktools::sdk::offsets::ShulkerPreview::NbtNodeNumericValue);
+        nodeBytes + armor_durability_status::sdk::offsets::ShulkerPreview::NbtNodeNumericValue);
     return std::max(0, static_cast<int>(damage));
 }
 
 ActorEquipmentComponent* getEquipment(void* player) {
     if (!player) return nullptr;
     auto* context = reinterpret_cast<EntityContext*>(
-        reinterpret_cast<std::uintptr_t>(player) + bedrocktools::sdk::offsets::Actor::mEntityContext);
+        reinterpret_cast<std::uintptr_t>(player) + armor_durability_status::sdk::offsets::Actor::mEntityContext);
     return context->tryGetComponent<ActorEquipmentComponent>();
 }
 
@@ -382,7 +382,7 @@ ArmorHudModule::ArmorHudModule()
 
 ArmorHudModule::~ArmorHudModule() {
     if (hudRendererHook) {
-        bedrocktools::hooks::remove(hudRendererHook);
+        armor_durability_status::hooks::remove(hudRendererHook);
         hudRendererHook = nullptr;
         hudCameraRendererOriginal = nullptr;
     }
@@ -391,20 +391,20 @@ ArmorHudModule::~ArmorHudModule() {
 
 void ArmorHudModule::onInit() {
     baseActorRenderContextCtor = reinterpret_cast<BaseActorRenderContextCtorFn>(
-        bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::BaseActorRenderContextCtor));
+        armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::BaseActorRenderContextCtor));
     nbtTreeFind = reinterpret_cast<NbtTreeFindFn>(
-        bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::NbtTreeFind));
+        armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::NbtTreeFind));
     itemStackBaseGetRawNameId = reinterpret_cast<ItemStackBaseGetRawNameIdFn>(
-        bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ItemStackBaseGetRawNameId));
+        armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ItemStackBaseGetRawNameId));
     itemRendererRenderGuiItemNew = reinterpret_cast<ItemRendererRenderGuiItemNewFn>(
-        bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ItemRendererRenderGuiItemNew));
+        armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ItemRendererRenderGuiItemNew));
 
     const std::uintptr_t hudRenderer = pl::memory::resolveVtableFunction(
         "17HudCameraRenderer",
-        bedrocktools::sdk::offsets::VTable::HudCameraRendererRender,
+        armor_durability_status::sdk::offsets::VTable::HudCameraRendererRender,
         MinecraftLibrary);
     if (hudRenderer && !hudRendererHook) {
-        hudRendererHook = bedrocktools::hooks::install(
+        hudRendererHook = armor_durability_status::hooks::install(
             reinterpret_cast<void*>(hudRenderer),
             reinterpret_cast<void*>(hudCameraRendererDetour),
             reinterpret_cast<void**>(&hudCameraRendererOriginal));
@@ -626,14 +626,14 @@ void ArmorHudModule::renderNative(void* context, void* client) {
     const RectangleArea full = getFullClippingRectangle(context);
     const bool canRender = surface.width > 0.0f && surface.height > 0.0f && validRectangle(full);
 
-    alignas(16) std::byte baseActorRenderContext[bedrocktools::sdk::offsets::ShulkerPreview::BaseActorRenderContextStorageSize]{};
+    alignas(16) std::byte baseActorRenderContext[armor_durability_status::sdk::offsets::ShulkerPreview::BaseActorRenderContextStorageSize]{};
     void* itemRenderer = nullptr;
     if (canRender) {
-        void* screenContext = *reinterpret_cast<void**>(reinterpret_cast<std::byte*>(context) + bedrocktools::sdk::offsets::ShulkerPreview::MinecraftUIRenderContextScreenContext);
+        void* screenContext = *reinterpret_cast<void**>(reinterpret_cast<std::byte*>(context) + armor_durability_status::sdk::offsets::ShulkerPreview::MinecraftUIRenderContextScreenContext);
         void* game = getMinecraftGame(client);
         if (screenContext && game) {
             baseActorRenderContextCtor(baseActorRenderContext, screenContext, client, game);
-            itemRenderer = *reinterpret_cast<void**>(baseActorRenderContext + bedrocktools::sdk::offsets::ShulkerPreview::BaseActorRenderContextItemRenderer);
+            itemRenderer = *reinterpret_cast<void**>(baseActorRenderContext + armor_durability_status::sdk::offsets::ShulkerPreview::BaseActorRenderContextItemRenderer);
         }
     }
 

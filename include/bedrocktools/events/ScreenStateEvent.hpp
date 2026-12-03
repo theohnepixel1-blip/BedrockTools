@@ -1,9 +1,9 @@
 #pragma once
 
-#include <bedrocktools/events/Event.hpp>
+#include <armor_durability_status/events/Event.hpp>
 #include <cstdint>
 
-namespace bedrocktools::events {
+namespace armor_durability_status::events {
 
 enum class ScreenKind : std::uint8_t {
     Container,

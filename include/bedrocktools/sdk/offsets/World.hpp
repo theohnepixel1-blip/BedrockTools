@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace bedrocktools::sdk::offsets {
+namespace armor_durability_status::sdk::offsets {
 
 namespace Player {
 inline constexpr std::size_t mName = 0xB28;

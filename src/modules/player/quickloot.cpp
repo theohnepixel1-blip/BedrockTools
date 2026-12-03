@@ -1,7 +1,7 @@
 #include "quickloot.hpp"
 
-#include <bedrocktools/events/EventBus.hpp>
-#include <bedrocktools/memory/Signatures.hpp>
+#include <armor_durability_status/events/EventBus.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
 #include <limits>
 
 QuickLootModule::QuickLootModule()
@@ -9,10 +9,10 @@ QuickLootModule::QuickLootModule()
 
 void QuickLootModule::onInit() {
     m_handleAutoPlace = reinterpret_cast<HandleAutoPlaceFn>(
-        bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ContainerScreenControllerHandleAutoPlace)
+        armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::ContainerScreenControllerHandleAutoPlace)
     );
 
-    bedrocktools::events::bus().subscribe<bedrocktools::events::ContainerSlotSelectedEvent>(
+    armor_durability_status::events::bus().subscribe<armor_durability_status::events::ContainerSlotSelectedEvent>(
         [this](auto& event) {
             if (event.afterSelection || !enabled || !m_handleAutoPlace || m_transferring || !event.controller ||
                 event.index < 0 || event.collectionName != "container_items") return;
@@ -24,6 +24,6 @@ void QuickLootModule::onInit() {
             m_handleAutoPlace(event.controller, std::numeric_limits<int>::max(), event.collectionName, event.index);
             event.cancel();
         },
-        bedrocktools::events::EventPriority::First
+        armor_durability_status::events::EventPriority::First
     );
 }

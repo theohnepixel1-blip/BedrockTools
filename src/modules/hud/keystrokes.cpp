@@ -1,9 +1,9 @@
 #include "keystrokes.hpp"
 #include "modules/ModuleRegistry.hpp"
 #include "core/memory/Hooks.hpp"
-#include <bedrocktools/memory/Signatures.hpp>
-#include <bedrocktools/events/EventBus.hpp>
-#include <bedrocktools/sdk/input/MoveInput.hpp>
+#include <armor_durability_status/memory/Signatures.hpp>
+#include <armor_durability_status/events/EventBus.hpp>
+#include <armor_durability_status/sdk/input/MoveInput.hpp>
 #include <cmath>
 #include <string>
 #include <string_view>
@@ -63,7 +63,7 @@ bool KeystrokesModule::playerSwingDetour(void* player, std::uint8_t source) {
 static void s_normalTickCallback(void* player) {
     if (!g_keystrokesMod || !g_keystrokesMod->enabled) return;
 
-    auto* moveInput = bedrocktools::sdk::moveInputComponent(player);
+    auto* moveInput = armor_durability_status::sdk::moveInputComponent(player);
     if (!moveInput) return;
 
     const auto& raw = moveInput->mRawInputState;
@@ -88,39 +88,39 @@ KeystrokesModule::~KeystrokesModule() {
 }
 
 void KeystrokesModule::onInit() {
-    bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>([this](auto& event) {
+    armor_durability_status::events::bus().subscribe<armor_durability_status::events::LocalPlayerTickEvent>([this](auto& event) {
         resolveNativeInputTick();
         s_normalTickCallback(event.player);
     });
-    bedrocktools::events::bus().subscribe<bedrocktools::events::GameModeActionEvent>([this](auto& event) {
+    armor_durability_status::events::bus().subscribe<armor_durability_status::events::GameModeActionEvent>([this](auto& event) {
         switch (event.action) {
-            case bedrocktools::events::GameModeAction::StartDestroyBlock:
+            case armor_durability_status::events::GameModeAction::StartDestroyBlock:
                 if (!m_destroyActive.exchange(true, std::memory_order_relaxed)) queueNativeExplicitLeft();
                 break;
-            case bedrocktools::events::GameModeAction::StopDestroyBlock:
+            case armor_durability_status::events::GameModeAction::StopDestroyBlock:
                 m_destroyActive.store(false, std::memory_order_relaxed);
                 break;
-            case bedrocktools::events::GameModeAction::Attack:
+            case armor_durability_status::events::GameModeAction::Attack:
                 queueNativeExplicitLeft();
                 break;
-            case bedrocktools::events::GameModeAction::Interact:
+            case armor_durability_status::events::GameModeAction::Interact:
                 queueNativeRight(interactSwingMask);
                 break;
-            case bedrocktools::events::GameModeAction::UseItemOn:
+            case armor_durability_status::events::GameModeAction::UseItemOn:
                 break;
-            case bedrocktools::events::GameModeAction::UseItem:
+            case armor_durability_status::events::GameModeAction::UseItem:
                 if (event.hasNativeResult && event.nativeResult) queueNativeRight(useItemSwingMask);
                 break;
-            case bedrocktools::events::GameModeAction::StartBuildBlock:
-            case bedrocktools::events::GameModeAction::UseItemAsAttack:
+            case armor_durability_status::events::GameModeAction::StartBuildBlock:
+            case armor_durability_status::events::GameModeAction::UseItemAsAttack:
                 break;
         }
     });
 
     if (!m_playerSwingHooked) {
-        const auto address = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::LocalPlayerSwing);
+        const auto address = armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::LocalPlayerSwing);
         if (address) {
-            const auto handle = bedrocktools::hooks::install(reinterpret_cast<void*>(address), reinterpret_cast<void*>(playerSwingDetour), reinterpret_cast<void**>(&s_playerSwingOriginal));
+            const auto handle = armor_durability_status::hooks::install(reinterpret_cast<void*>(address), reinterpret_cast<void*>(playerSwingDetour), reinterpret_cast<void**>(&s_playerSwingOriginal));
             m_playerSwingHooked = handle != nullptr;
         }
     }
