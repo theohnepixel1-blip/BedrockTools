@@ -792,39 +792,44 @@ void ArmorHudModule::renderNative(void* context, void* client) {
             flushImages(context);
         }
 
-        // Caps by strip position: start on left of first tile, end on right of last
-        // (or per-tile when spacing > 0)
-        if (tileCount > 0) {
-            TexturePtr startCapTexture = getTexture(context, ResourceLocation(HotbarStartCapPath));
-            TexturePtr endCapTexture = getTexture(context, ResourceLocation(HotbarEndCapPath));
+        // Caps only with hotbar background on. Left=start, right=end.
+        // spacing > 0: each slot; spacing == 0: whole strip ends only.
+        TexturePtr startCapTexture = getTexture(context, ResourceLocation(HotbarStartCapPath));
+        TexturePtr endCapTexture = getTexture(context, ResourceLocation(HotbarEndCapPath));
+        if (tileCount > 0 && (startCapTexture.clientTexture || endCapTexture.clientTexture)) {
             const bool capsPerSlot = config.spacing > 0.0f;
-            // Vanilla hud_screen: cap size [1, 22] beside cell [20, 22] → width = cellW/20
-            auto capW = [](float cellW) {
-                return std::max(1.0f, cellW / HotbarCellWidth);
-            };
-            auto blitCap = [&](TexturePtr& capTex, float cx, float cy, float cw, float ch) {
-                if (!capTex.clientTexture) return;
-                if (!std::isfinite(cx) || !std::isfinite(cy) || cw < 1.0f || ch < 1.0f) return;
-                ClientTexture clientTex = capTex.getClientTexture();
-                drawImage(context, clientTex, {cx, cy}, {cw, ch});
-                flushImages(context);
-            };
+            bool drewCap = false;
+            // Vanilla: cell 20x22, cap 1x22 -> cap width scales with cell height
+            auto capWidth = [](float cellH) { return std::max(1.0f, cellH * (1.0f / HotbarCellHeight)); };
 
             if (capsPerSlot) {
                 for (std::size_t t = 0; t < tileCount; ++t) {
                     const BgRect& rect = rects[t];
-                    const float w = capW(rect.w);
-                    blitCap(startCapTexture, rect.x - w, rect.y, w, rect.h);
-                    blitCap(endCapTexture, rect.x + rect.w, rect.y, w, rect.h);
+                    const float w = capWidth(rect.h);
+                    if (startCapTexture.clientTexture) {
+                        drawImage(context, startCapTexture.getClientTexture(), {rect.x - w, rect.y}, {w, rect.h});
+                        drewCap = true;
+                    }
+                    if (endCapTexture.clientTexture) {
+                        drawImage(context, endCapTexture.getClientTexture(), {rect.x + rect.w, rect.y}, {w, rect.h});
+                        drewCap = true;
+                    }
                 }
             } else {
                 const BgRect& first = rects[0];
                 const BgRect& last = rects[tileCount - 1];
-                const float w0 = capW(first.w);
-                const float w1 = capW(last.w);
-                blitCap(startCapTexture, first.x - w0, first.y, w0, first.h);
-                blitCap(endCapTexture, last.x + last.w, last.y, w1, last.h);
+                const float w0 = capWidth(first.h);
+                const float w1 = capWidth(last.h);
+                if (startCapTexture.clientTexture) {
+                    drawImage(context, startCapTexture.getClientTexture(), {first.x - w0, first.y}, {w0, first.h});
+                    drewCap = true;
+                }
+                if (endCapTexture.clientTexture) {
+                    drawImage(context, endCapTexture.getClientTexture(), {last.x + last.w, last.y}, {w1, last.h});
+                    drewCap = true;
+                }
             }
+            if (drewCap) flushImages(context);
         }
     }
 
