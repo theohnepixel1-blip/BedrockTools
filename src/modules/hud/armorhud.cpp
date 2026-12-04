@@ -728,8 +728,8 @@ void ArmorHudModule::renderNative(void* context, void* client) {
     bool renderedAny = false;
 
     if (config.hotbarBackground && canRender) {
-        // Original BedrockTools blit path. Flush after every textured quad so the UI
-        // batcher cannot reuse the first bound texture (which made every slot look like hotbar_0).
+        // Flush after EVERY textured quad so each piece binds its own hotbar_N
+        // (batching made every middle slot use hotbar_0; caps worked because they flushed after).
         std::array<std::size_t, SlotCount> order{};
         for (std::size_t i = 0; i < SlotCount; ++i) order[i] = i;
         if (config.reversed) {
