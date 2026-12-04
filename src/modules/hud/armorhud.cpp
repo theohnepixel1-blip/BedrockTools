@@ -542,7 +542,7 @@ void ArmorHudModule::onMenuRegistered() {
     auto position = node("m_durabilityTextPosition", "Text Position", "text", ConfigControlTypeV2::Choice);
     position.section = "text_layout";
     position.choiceStyle = ConfigChoiceStyleV2::Segmented;
-    position.options = {{"0", "Right"}, {"1", "Left"}, {"2", "Below"}};
+    position.options = {{"0", "Right"}, {"1", "Left"}, {"2", "Below"}, {"3", "Above"}};
     position.defaultValue = "0";
     schema.node(std::move(position));
     slider("m_durabilityTextGap", "Distance From Item", "text", "text_layout", "0", "100");
@@ -968,6 +968,11 @@ void ArmorHudModule::onFrame() {
             durability.x = backgroundLeft + backgroundWidth * 0.5f;
             durability.y = backgroundTop + backgroundHeight + config.durabilityTextGap + config.durabilityTextSize;
             durability.w = -2.0f;
+        } else if (config.durabilityTextPosition == 3) {
+            // Above: centered, baseline sits textGap above the top of the tile/item
+            durability.x = backgroundLeft + backgroundWidth * 0.5f;
+            durability.y = backgroundTop - config.durabilityTextGap;
+            durability.w = -2.0f;
         } else {
             durability.x = backgroundLeft + backgroundWidth + config.durabilityTextGap;
             durability.y = verticalCenterBaseline;
@@ -1038,7 +1043,7 @@ void ArmorHudModule::loadConfig(const nlohmann::json& j) {
             std::string value = j["m_durabilityTextPosition"].get<std::string>();
             const std::size_t separator = value.find(',');
             if (separator != std::string::npos) value.resize(separator);
-            m_durabilityTextPosition = std::clamp(std::stoi(value), 0, 2);
+            m_durabilityTextPosition = std::clamp(std::stoi(value), 0, 3);
         } catch (...) {
         }
     }
@@ -1103,7 +1108,7 @@ void ArmorHudModule::saveConfig(nlohmann::json& j) {
     j["m_showMaxDurability"] = m_showMaxDurability;
     j["m_showPercentage"] = m_showPercentage;
     j["m_durabilityTextSize"] = m_durabilityTextSize;
-    j["m_durabilityTextPosition"] = std::to_string(m_durabilityTextPosition) + ",Right,Left,Below";
+    j["m_durabilityTextPosition"] = std::to_string(m_durabilityTextPosition) + ",Right,Left,Below,Above";
     j["m_durabilityTextGap"] = m_durabilityTextGap;
     j["m_textColor"] = m_textColor;
     j["m_gridSize"] = m_gridSize;
