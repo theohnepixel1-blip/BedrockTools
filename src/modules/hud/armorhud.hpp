@@ -64,7 +64,7 @@ private:
     static void applyGroupLayout(ConfigSnapshot& config, const std::array<bool, 6>& hasItem);
     ConfigSnapshot snapshotConfig() const;
     void clearRuntime();
-    void submitEditorElements(const ConfigSnapshot& config);
+    void submitEditorElements(const ConfigSnapshot& config, const std::array<bool, 6>& hasItem);
 
     mutable std::mutex m_configMutex;
     std::array<SlotRuntime, 6> m_runtime;
