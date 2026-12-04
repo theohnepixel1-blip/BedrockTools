@@ -1,0 +1,30 @@
+name: Shrink hotbar caps
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'patches/small_caps.patch'
+      - '.github/workflows/apply-small-caps.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          set -e
+          if grep -q 'cellW / HotbarCellWidth' src/modules/hud/armorhud.cpp; then
+            echo "Already applied"
+            exit 0
+          fi
+          patch -p1 < patches/small_caps.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/modules/hud/armorhud.cpp
+          git commit -m "Shrink start/end caps to vanilla 1/20 cell width"
+          git push
