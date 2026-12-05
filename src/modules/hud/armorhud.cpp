@@ -53,11 +53,12 @@ constexpr const char* HotbarStartCapPath = "textures/ui/hotbar_start_cap";
 constexpr const char* HotbarEndCapPath = "textures/ui/hotbar_end_cap";
 constexpr const char* MinecraftLibrary = "libminecraftpe.so";
 
-// "Align With Hotbar": the armor HUD sits diagonally off the hotbar's top-left / top-right corner.
+// "Align With Hotbar": the armor HUD sits on the same row as the hotbar, to its left or right.
 // Hotbar size is in GUI units (multiplied by the current GUI scale). Tweak if your hotbar differs.
-constexpr float AnchorHotbarWidth = 182.0f;        // 9 slots * 20 + 2
-constexpr float AnchorHotbarBottomMargin = 0.0f;   // gap between hotbar bottom and screen bottom
-constexpr float AnchorDiagonalGap = 15.0f;         // screen pixels, both horizontally and vertically
+// Measured on a phone screenshot: touch hotbar = 9 slots + "..." button, 203 units wide, 4 px above the bottom at scale 3.
+constexpr float AnchorHotbarWidth = 203.0f;
+constexpr float AnchorHotbarBottomMargin = 1.33f;  // gap between hotbar bottom and screen bottom
+constexpr float AnchorSideGap = 20.0f;             // screen pixels between hotbar edge and armor HUD
 std::atomic<float> hudGuiScale{0.0f};              // surface px per GUI unit, set every frame in renderNative
 
 struct RectangleArea {
@@ -521,7 +522,7 @@ void ArmorHudModule::onMenuRegistered() {
     {
         auto align = node("m_alignHotbar", "Align With Hotbar", "layout", ConfigControlTypeV2::Choice);
         align.section = "group_layout";
-        align.description = "Places the armor HUD 15 px diagonally off the hotbar. Off uses the HUD Editor position.";
+        align.description = "Places the armor HUD on the hotbar's row, 20 px to its left or right. Off uses the HUD Editor position.";
         align.choiceStyle = ConfigChoiceStyleV2::Segmented;
         align.options = {{"0", "Off"}, {"1", "Left"}, {"2", "Right"}};
         align.defaultValue = "2";
@@ -659,21 +660,25 @@ void ArmorHudModule::applyGroupLayout(ConfigSnapshot& config, const std::array<b
     }
 
     // Align With Hotbar (0 = off, 1 = left, 2 = right).
-    // The strip sits 15 px diagonally off the hotbar's top corner on that side. The edge facing the
+    // The strip sits on the hotbar's row, 20 px outside its left or right edge. The edge facing the
     // hotbar stays fixed, so with collapsed slots a left strip fills in from the right (next to the
     // hotbar) and a right strip fills in from the left (also next to the hotbar).
+    // Horizontal strip: vertically centered on the hotbar. Vertical strip: bottom-aligned with it.
     const float guiScale = hudGuiScale.load(std::memory_order_acquire);
     if (config.alignHotbar != 0 && guiScale > 0.0f && tiles > 0) {
         const pl::modmenu::HudSurfaceSize surface = pl::modmenu::getHudSurfaceSize();
         if (surface.width > 0.0f && surface.height > 0.0f) {
             const float hotbarLeft = (surface.width - AnchorHotbarWidth * guiScale) * 0.5f;
             const float hotbarRight = hotbarLeft + AnchorHotbarWidth * guiScale;
-            const float hotbarTop = surface.height - (AnchorHotbarBottomMargin + HotbarCellHeight) * guiScale;
+            const float hotbarHeight = HotbarCellHeight * guiScale;
+            const float hotbarBottom = surface.height - AnchorHotbarBottomMargin * guiScale;
+            const float hotbarTop = hotbarBottom - hotbarHeight;
 
             const bool alignLeft = config.alignHotbar == 1;
-            config.groupX = alignLeft ? hotbarLeft - AnchorDiagonalGap - totalW
-                                      : hotbarRight + AnchorDiagonalGap;
-            config.groupY = hotbarTop - AnchorDiagonalGap - totalH;
+            config.groupX = alignLeft ? hotbarLeft - AnchorSideGap - totalW
+                                      : hotbarRight + AnchorSideGap;
+            config.groupY = vertical ? hotbarBottom - totalH
+                                     : hotbarTop + (hotbarHeight - totalH) * 0.5f;
 
             config.groupX = std::clamp(config.groupX, 0.0f, std::max(0.0f, surface.width - totalW));
             config.groupY = std::max(0.0f, config.groupY);
