@@ -8,9 +8,13 @@
 #include <mutex>
 #include <string>
 
+// One class, two menu modules: "Armor" (helmet, chestplate, leggings, boots)
+// and "Hands" (offhand, main hand). Both share the same options and rendering.
 class ArmorHudModule : public Module {
 public:
-    ArmorHudModule();
+    enum class Group { Armor, Hands };
+
+    explicit ArmorHudModule(Group group = Group::Armor);
     ~ArmorHudModule() override;
 
     void onInit() override;
@@ -67,61 +71,43 @@ private:
     void clearRuntime();
     void submitEditorElements(const ConfigSnapshot& config, const std::array<bool, 6>& hasItem);
 
+    Group m_group;
     mutable std::mutex m_configMutex;
     std::array<SlotRuntime, 6> m_runtime;
 
-    bool m_helmet = true;
+    // Per-piece "remaining durability" toggles. Slot positions are kept per slot;
+    // the group origin is the first slot of the group (helmet for Armor, offhand for Hands).
     bool m_helmetDurability = true;
     float hudHelmetPosX = 24.0f;
     float hudHelmetPosY = 80.0f;
-    float m_helmetSize = 48.0f;
 
-    bool m_chestplate = true;
     bool m_chestplateDurability = true;
     float hudChestplatePosX = 24.0f;
     float hudChestplatePosY = 152.0f;
-    float m_chestplateSize = 48.0f;
 
-    bool m_leggings = true;
     bool m_leggingsDurability = true;
     float hudLeggingsPosX = 24.0f;
     float hudLeggingsPosY = 224.0f;
-    float m_leggingsSize = 48.0f;
 
-    bool m_boots = true;
     bool m_bootsDurability = true;
     float hudBootsPosX = 24.0f;
     float hudBootsPosY = 296.0f;
-    float m_bootsSize = 48.0f;
 
-    bool m_offhand = true;
     bool m_offhandDurability = true;
     float hudOffhandPosX = 24.0f;
     float hudOffhandPosY = 368.0f;
-    float m_offhandSize = 48.0f;
 
-    bool m_mainhand = true;
     bool m_mainhandDurability = true;
     float hudMainhandPosX = 24.0f;
     float hudMainhandPosY = 440.0f;
-    float m_mainhandSize = 48.0f;
 
     int m_orientation = 0;
     float m_spacing = 0.0f;
     bool m_reversed = false;
     bool m_collapseEmpty = false;
-    float m_uniformSize = 48.0f;
     int m_alignHotbar = 2;
-
     bool m_hotbarBackground = true;
-    bool m_showDamage = true;
-    bool m_showRemaining = true;
-    bool m_showMaxDurability = true;
-    bool m_showPercentage = true;
-    float m_durabilityTextSize = 14.0f;
-    int m_durabilityTextPosition = 0;
-    float m_durabilityTextGap = 4.0f;
-    std::string m_textColor = "#FFFFFF";
+
     float m_gridSize = 16.0f;
     float m_gridGap = 4.0f;
     float m_snapThreshold = 12.0f;
