@@ -976,9 +976,20 @@ void ArmorHudModule::renderNative(void* context, void* client) {
         renderedAny = true;
     }
 
-    // Durability bars (no resource pack): solid fill via fillRectangle.
-    // Hidden only at full durability. Uses same frame colors as the hi atlas.
+    // Durability bars (no textures), matches durability_bar_atlas.png:
+    // 16x16 frame, 13x2 black track at (2,13), colored fill = top row, N px wide (N = 0..13).
+    // N comes from the percentage of durability remaining. Hidden at full durability (vanilla).
     if (canRender) {
+        // Exact RGB per frame from durability_bar_atlas.png (index = filled pixels)
+        static constexpr float kR[14] = {
+            0.f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f,
+            0.812f, 0.686f, 0.498f, 0.373f, 0.184f, 0.059f
+        };
+        static constexpr float kG[14] = {
+            0.f, 0.122f, 0.247f, 0.435f, 0.561f, 0.749f, 0.875f, 1.000f,
+            1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f
+        };
+
         for (std::size_t i = 0; i < SlotCount; ++i) {
             const SlotConfig& slot = config.slots[i];
             void* stack = stacks[i];
@@ -986,30 +997,17 @@ void ArmorHudModule::renderNative(void* context, void* client) {
             if (!slot.enabled || !item || slot.size <= 0.0f) continue;
             if (slot.x < -1000.0f || slot.y < -1000.0f) continue;
 
-            const int damage = std::max(0, getStackDamage(stack));
             const int maxDamage = std::max(0, static_cast<int>(getMaxDamage(item)));
             if (maxDamage <= 0) continue;
-
-            const int remaining = std::max(0, maxDamage - std::clamp(damage, 0, maxDamage));
-            // Full durability → no bar
+            const int damage = std::clamp(getStackDamage(stack), 0, maxDamage);
+            const int remaining = maxDamage - damage;
+            // Full durability -> no bar (delete this line to always show it)
             if (remaining >= maxDamage) continue;
 
-            int frame = 1;
-            if (remaining > 0) {
-                frame = static_cast<int>(std::lround(
-                    static_cast<double>(remaining) / static_cast<double>(maxDamage) * 13.0));
-                frame = std::clamp(frame, 1, 13);
-            }
-
-            // Exact RGB from durability_bar_atlas.png
-            static constexpr float kR[14] = {
-                0.f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f,
-                0.812f, 0.686f, 0.498f, 0.373f, 0.184f, 0.059f
-            };
-            static constexpr float kG[14] = {
-                0.f, 0.122f, 0.247f, 0.435f, 0.561f, 0.749f, 0.875f, 1.000f,
-                1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f
-            };
+            // percentage remaining -> 0..13 filled pixels (= atlas frame)
+            const int px = remaining > 0
+                ? std::clamp(static_cast<int>(std::lround(remaining * 13.0 / maxDamage)), 1, 13)
+                : 0;
 
             const float x = full.x0 + slot.x * uiWidth / surface.width;
             const float y = full.y0 + slot.y * uiHeight / surface.height;
@@ -1018,19 +1016,17 @@ void ArmorHudModule::renderNative(void* context, void* client) {
             const float iconSize = std::max(1.0f, std::min(width, height));
             if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(iconSize)) continue;
 
-            // Slightly taller than atlas (easier to see on mobile)
-            const float barW = iconSize * (14.0f / 16.0f);
-            const float barH = std::max(3.0f, iconSize * (3.0f / 16.0f));
-            const float barX = x + (iconSize - barW) * 0.5f;
-            const float barY = y + iconSize - barH;
-            const float fillW = barW * (static_cast<float>(frame) / 13.0f);
+            const float s = iconSize / VanillaItemSize; // one atlas pixel
+            const float barX = x + 2.0f * s;
+            const float barY = y + 13.0f * s;
 
-            // Black track + colored fill (fillRectangle)
-            fillRectangle(context, {barX, barX + barW, barY, barY + barH}, {0.0f, 0.0f, 0.0f, 1.0f});
-            if (fillW > 0.5f) {
+            // Black track: 13x2 (top row + shadow row)
+            fillRectangle(context, {barX, barX + 13.0f * s, barY, barY + 2.0f * s}, {0.0f, 0.0f, 0.0f, 1.0f});
+            // Colored fill: top row only, px wide
+            if (px > 0) {
                 fillRectangle(context,
-                    {barX, barX + fillW, barY, barY + barH},
-                    {kR[frame], kG[frame], 0.0f, 1.0f});
+                    {barX, barX + static_cast<float>(px) * s, barY, barY + s},
+                    {kR[px], kG[px], 0.0f, 1.0f});
             }
         }
     }
