@@ -25,7 +25,11 @@ def ensure_bundled_resource_pack(project_root: Path) -> Path:
     tex = pack_root / "textures" / "ui" / "icons" / "durability_bar_atlas.png"
     manifest = pack_root / "manifest.json"
     tex.parent.mkdir(parents=True, exist_ok=True)
-    if not tex.is_file():
+    # Prefer assets/durability_bar_atlas.png (source of truth for the .so + levipack)
+    asset = project_root / "assets" / "durability_bar_atlas.png"
+    if asset.is_file():
+        tex.write_bytes(asset.read_bytes())
+    elif not tex.is_file():
         tex.write_bytes(base64.b64decode(ATLAS_B64))
     if not manifest.is_file():
         manifest.write_text(
