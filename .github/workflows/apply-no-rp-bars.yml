@@ -1,0 +1,35 @@
+name: No RP durability bars
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'patches/no_rp_bars.patch'
+      - '.github/workflows/apply-no-rp-bars.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply
+        run: |
+          set -e
+          if grep -q 'Durability bars drawn only in the .so' src/modules/hud/armorhud.cpp; then
+            echo already; exit 0
+          fi
+          # drop atlas path block if present
+          patch -p1 < patches/no_rp_bars.patch || true
+          # force if patch failed partially
+          if ! grep -q 'Durability bars drawn only in the .so' src/modules/hud/armorhud.cpp; then
+            echo "patch did not apply cleanly" >&2
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/modules/hud/armorhud.cpp scripts/package_levipack.py
+          git commit -m "Durability bars: .so only, no resource pack" || true
+          git push

@@ -9,50 +9,6 @@ VALUE_PATTERN = re.compile(r'^\s*inline\s+constexpr\s+std::string_view\s+(Name|A
 REQUIRED_VALUES = ("Name", "Author", "Description", "Version")
 LIBRARY_ENTRY = "libArmorDurabilityStatus.so"
 
-ATLAS_B64 = (
-    "iVBORw0KGgoAAAANSUhEUgAAABAAAADgCAYAAAAKYeZ4AAABKElEQVR4nO3WW43CUBSF4bUJAnAwwQE4"
-    "AAk4QMLgAByAhHEwEsABOEACDvY8FM7hUnqhL52dv0mThvR84WX9qbm7ulyDTqcBAOIAw9uDmbVelbtb"
-    "539gzBkAoCeA3L24v+RSu9vd85w/DQo9AADoC5C+DzQr5myH5ocf5kwPAAD+O5B78J3nbLtmh+kBAEAo"
-    "IPdg+zhnW9UfpgcAAKGA3IP965xtXn2YHgAAhAJyD87lc7bx+8P0AAAgFJB7oPdzNiv/3d1tWPdS3UUP"
-    "AAD6AqQ5Hyt6IEnTkrnzfQAAEApIPfit6YEkLZ6aQA8AAEIBqQfrBj2QpM1dE+gBAEAoIPVg2bAHkvRz"
-    "bQI9AAAIBaQeTFr0QJJORg8AAIIBqQejlj2QpIv60IM/Wo7WeS2HIM8AAAAASUVORK5CYII="
-)
-
-
-def ensure_bundled_resource_pack(project_root: Path) -> Path:
-    import base64
-    pack_root = project_root / "resources" / "minecraft_resource_packs" / "ads_durability_bars"
-    tex = pack_root / "textures" / "ui" / "icons" / "durability_bar_atlas.png"
-    manifest = pack_root / "manifest.json"
-    tex.parent.mkdir(parents=True, exist_ok=True)
-    # Prefer assets/durability_bar_atlas.png (source of truth for the .so + levipack)
-    asset = project_root / "assets" / "durability_bar_atlas.png"
-    if asset.is_file():
-        tex.write_bytes(asset.read_bytes())
-    elif not tex.is_file():
-        tex.write_bytes(base64.b64decode(ATLAS_B64))
-    if not manifest.is_file():
-        manifest.write_text(
-            "{\n"
-            '  "format_version": 2,\n'
-            '  "header": {\n'
-            '    "name": "ADS Durability Bars",\n'
-            '    "description": "Durability bar atlas for Armor Durability Status",\n'
-            '    "uuid": "a1b2c3d4-e5f6-4789-a012-3456789abcde",\n'
-            '    "version": [1, 0, 0],\n'
-            '    "min_engine_version": [1, 21, 0]\n'
-            "  },\n"
-            '  "modules": [\n'
-            "    {\n"
-            '      "type": "resources",\n'
-            '      "uuid": "b2c3d4e5-f6a7-4890-b123-456789abcdef",\n'
-            '      "version": [1, 0, 0]\n'
-            "    }\n"
-            "  ]\n"
-            "}\n"
-        )
-    return pack_root
-
 
 def parse_version(path: Path) -> dict[str, str]:
     values: dict[str, str] = {}
@@ -76,7 +32,7 @@ def build_manifest(values: dict[str, str]) -> dict[str, object]:
         "entry": LIBRARY_ENTRY,
         "icon": "icon.png",
         "overwrite_files": ["icon.png", "resources/minecraft.ttf"],
-        "overwrite_folders": ["resources/minecraft_resource_packs"],
+        "overwrite_folders": [],
     }
 
 
@@ -101,17 +57,10 @@ def write_package(library: Path, icon: Path, font: Path, version_header: Path, o
         archive.write(library, LIBRARY_ENTRY)
         archive.write(icon, "icon.png")
         archive.write(font, "resources/minecraft.ttf")
-        project_root = Path(__file__).resolve().parent.parent
-        pack_root = ensure_bundled_resource_pack(project_root)
-        for path in sorted(pack_root.rglob("*")):
-            if path.is_file():
-                archive.write(path, path.relative_to(project_root).as_posix())
 
     with zipfile.ZipFile(output, "r") as archive:
         names = set(archive.namelist())
-        required = {"manifest.json", LIBRARY_ENTRY, "icon.png", "resources/minecraft.ttf",
-                    "resources/minecraft_resource_packs/ads_durability_bars/manifest.json",
-                    "resources/minecraft_resource_packs/ads_durability_bars/textures/ui/icons/durability_bar_atlas.png"}
+        required = {"manifest.json", LIBRARY_ENTRY, "icon.png", "resources/minecraft.ttf"}
         missing = required - names
         if missing:
             raise RuntimeError(f"Missing package entries: {sorted(missing)}")
