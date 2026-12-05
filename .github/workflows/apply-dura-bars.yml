@@ -1,0 +1,30 @@
+name: Add durability bars
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'patches/dura_bars.patch'
+      - '.github/workflows/apply-dura-bars.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          set -e
+          if grep -q 'DurabilityBarAtlasPath' src/modules/hud/armorhud.cpp; then
+            echo "Already applied"
+            exit 0
+          fi
+          patch -p1 < patches/dura_bars.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/modules/hud/armorhud.cpp
+          git commit -m "Durability bars from hi atlas; hide at 100%"
+          git push
