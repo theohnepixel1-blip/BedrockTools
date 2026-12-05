@@ -42,5 +42,6 @@ bool ModuleRegistry::keybindBlocked() const {
 void registerAllModules() {
     auto& registry = ModuleRegistry::get();
     if (!registry.modules().empty()) return;
-    registry.emplace<ArmorHudModule>();
+    registry.emplace<ArmorHudModule>(ArmorHudModule::Group::Armor);
+    registry.emplace<ArmorHudModule>(ArmorHudModule::Group::Hands);
 }
