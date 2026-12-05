@@ -6,13 +6,16 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 30
+          fetch-depth: 50
 
       - name: Restore armorhud.cpp if corrupted
         run: |
@@ -28,6 +31,11 @@ jobs:
             git show "$good:$f" > "$f"
             wc -c "$f"
             head -3 "$f"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$f"
+            git commit -m "Restore armorhud.cpp from history" || true
+            git push || true
           fi
 
       - name: Setup xmake
