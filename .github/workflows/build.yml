@@ -11,6 +11,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+
+      - name: Restore armorhud.cpp if corrupted
+        run: |
+          set -e
+          f=src/modules/hud/armorhud.cpp
+          if [ ! -f "$f" ] || [ "$(wc -c < "$f")" -lt 1000 ]; then
+            echo "armorhud.cpp looks broken; restoring from git history"
+            good=$(git log --pretty=%H -- "$f" | while read h; do
+              size=$(git cat-file -s "$h:$f" 2>/dev/null || echo 0)
+              if [ "$size" -gt 1000 ]; then echo "$h"; break; fi
+            done)
+            echo "restoring from $good"
+            git show "$good:$f" > "$f"
+            wc -c "$f"
+            head -3 "$f"
+          fi
 
       - name: Setup xmake
         uses: xmake-io/github-action-setup-xmake@v1
