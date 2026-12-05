@@ -21,6 +21,7 @@ namespace {
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -51,6 +52,13 @@ constexpr std::array<const char*, 4> HotbarPiecePaths{
 constexpr const char* HotbarStartCapPath = "textures/ui/hotbar_start_cap";
 constexpr const char* HotbarEndCapPath = "textures/ui/hotbar_end_cap";
 constexpr const char* MinecraftLibrary = "libminecraftpe.so";
+
+// "Align With Hotbar": the armor HUD sits diagonally off the hotbar's top-left / top-right corner.
+// Hotbar size is in GUI units (multiplied by the current GUI scale). Tweak if your hotbar differs.
+constexpr float AnchorHotbarWidth = 182.0f;        // 9 slots * 20 + 2
+constexpr float AnchorHotbarBottomMargin = 0.0f;   // gap between hotbar bottom and screen bottom
+constexpr float AnchorDiagonalGap = 15.0f;         // screen pixels, both horizontally and vertically
+std::atomic<float> hudGuiScale{0.0f};              // surface px per GUI unit, set every frame in renderNative
 
 struct RectangleArea {
     float x0;
@@ -510,6 +518,15 @@ void ArmorHudModule::onMenuRegistered() {
         col.defaultValue = "false";
         schema.node(std::move(col));
     }
+    {
+        auto align = node("m_alignHotbar", "Align With Hotbar", "layout", ConfigControlTypeV2::Choice);
+        align.section = "group_layout";
+        align.description = "Places the armor HUD 15 px diagonally off the hotbar. Off uses the HUD Editor position.";
+        align.choiceStyle = ConfigChoiceStyleV2::Segmented;
+        align.options = {{"0", "Off"}, {"1", "Left"}, {"2", "Right"}};
+        align.defaultValue = "2";
+        schema.node(std::move(align));
+    }
 
     section("visible_items", "Visible Items", "equipment");
     auto equipment = node("equipment_slots", "Show Items", "equipment", ConfigControlTypeV2::ToggleGroup);
@@ -619,7 +636,51 @@ void ArmorHudModule::applyGroupLayout(ConfigSnapshot& config, const std::array<b
         if (config.uniformSize > 0.0f) config.slots[i].size = config.uniformSize;
     }
 
-    // groupX/Y = top-left of the background strip (matches the single HUD editor box).
+    // Measure the whole strip so it can be aligned to the hotbar.
+    float totalW = 0.0f;
+    float totalH = 0.0f;
+    std::size_t tiles = 0;
+    for (std::size_t i = 0; i < SlotCount; ++i) {
+        const auto& slot = config.slots[i];
+        if (!slot.enabled) continue;
+        if (config.collapseEmpty && !hasItem[i]) continue;
+        if (slot.size <= 0.0f) continue;
+        const float cellW = slot.size * HotbarCellWidth / VanillaItemSize;
+        const float cellH = slot.size * HotbarCellHeight / VanillaItemSize;
+        const float gap = tiles > 0 ? config.spacing : 0.0f;
+        if (vertical) {
+            totalW = std::max(totalW, cellW);
+            totalH += cellH + gap;
+        } else {
+            totalW += cellW + gap;
+            totalH = std::max(totalH, cellH);
+        }
+        ++tiles;
+    }
+
+    // Align With Hotbar (0 = off, 1 = left, 2 = right).
+    // The strip sits 15 px diagonally off the hotbar's top corner on that side. The edge facing the
+    // hotbar stays fixed, so with collapsed slots a left strip fills in from the right (next to the
+    // hotbar) and a right strip fills in from the left (also next to the hotbar).
+    const float guiScale = hudGuiScale.load(std::memory_order_acquire);
+    if (config.alignHotbar != 0 && guiScale > 0.0f && tiles > 0) {
+        const pl::modmenu::HudSurfaceSize surface = pl::modmenu::getHudSurfaceSize();
+        if (surface.width > 0.0f && surface.height > 0.0f) {
+            const float hotbarLeft = (surface.width - AnchorHotbarWidth * guiScale) * 0.5f;
+            const float hotbarRight = hotbarLeft + AnchorHotbarWidth * guiScale;
+            const float hotbarTop = surface.height - (AnchorHotbarBottomMargin + HotbarCellHeight) * guiScale;
+
+            const bool alignLeft = config.alignHotbar == 1;
+            config.groupX = alignLeft ? hotbarLeft - AnchorDiagonalGap - totalW
+                                      : hotbarRight + AnchorDiagonalGap;
+            config.groupY = hotbarTop - AnchorDiagonalGap - totalH;
+
+            config.groupX = std::clamp(config.groupX, 0.0f, std::max(0.0f, surface.width - totalW));
+            config.groupY = std::max(0.0f, config.groupY);
+        }
+    }
+
+    // groupX/Y = top-left of the strip (matches the single HUD editor box).
     // Item icons sit inset inside each cell, same as hotbar item padding.
     float cursorX = config.groupX;
     float cursorY = config.groupY;
@@ -632,18 +693,12 @@ void ArmorHudModule::applyGroupLayout(ConfigSnapshot& config, const std::array<b
         if (config.collapseEmpty && !hasItem[i]) continue;
         if (slot.size <= 0.0f) continue;
 
-        const float cellW = config.hotbarBackground
-            ? slot.size * HotbarCellWidth / VanillaItemSize
-            : slot.size;
-        const float cellH = config.hotbarBackground
-            ? slot.size * HotbarCellHeight / VanillaItemSize
-            : slot.size;
-        const float insetX = config.hotbarBackground
-            ? slot.size * HotbarItemInsetX / VanillaItemSize
-            : 0.0f;
-        const float insetY = config.hotbarBackground
-            ? slot.size * HotbarItemInsetY / VanillaItemSize
-            : 0.0f;
+        // Same footprint whether or not the hotbar background is drawn,
+        // so toggling it only hides the art and never changes size/spacing.
+        const float cellW = slot.size * HotbarCellWidth / VanillaItemSize;
+        const float cellH = slot.size * HotbarCellHeight / VanillaItemSize;
+        const float insetX = slot.size * HotbarItemInsetX / VanillaItemSize;
+        const float insetY = slot.size * HotbarItemInsetY / VanillaItemSize;
 
         // First tile: cursor is strip origin; item is inset inside the cell
         slot.x = cursorX + insetX;
@@ -688,7 +743,8 @@ ArmorHudModule::ConfigSnapshot ArmorHudModule::snapshotConfig() const {
         m_spacing,
         m_reversed,
         m_collapseEmpty,
-        m_uniformSize
+        m_uniformSize,
+        m_alignHotbar
     };
 }
 
@@ -727,12 +783,8 @@ void ArmorHudModule::submitEditorElements(const ConfigSnapshot& config, const st
         return;
     }
 
-    const float cellW = config.hotbarBackground
-        ? tileSize * HotbarCellWidth / VanillaItemSize
-        : tileSize;
-    const float cellH = config.hotbarBackground
-        ? tileSize * HotbarCellHeight / VanillaItemSize
-        : tileSize;
+    const float cellW = tileSize * HotbarCellWidth / VanillaItemSize;
+    const float cellH = tileSize * HotbarCellHeight / VanillaItemSize;
     const bool vertical = config.orientation == 0;
     const float totalW = vertical
         ? cellW
@@ -775,10 +827,14 @@ void ArmorHudModule::renderNative(void* context, void* client) {
     const auto stacks = getHudStacks(localPlayer);
     std::array<bool, SlotCount> hasItems{};
     for (std::size_t i = 0; i < SlotCount; ++i) hasItems[i] = getStackItem(stacks[i]) != nullptr;
-    applyGroupLayout(config, hasItems);
     const pl::modmenu::HudSurfaceSize surface = pl::modmenu::getHudSurfaceSize();
     const RectangleArea full = getFullClippingRectangle(context);
     const bool canRender = surface.width > 0.0f && surface.height > 0.0f && validRectangle(full);
+    if (canRender) {
+        const float scale = surface.width / (full.x1 - full.x0);
+        if (std::isfinite(scale) && scale > 0.0f) hudGuiScale.store(scale, std::memory_order_release);
+    }
+    applyGroupLayout(config, hasItems);
 
     alignas(16) std::byte baseActorRenderContext[armor_durability_status::sdk::offsets::ShulkerPreview::BaseActorRenderContextStorageSize]{};
     void* itemRenderer = nullptr;
@@ -1078,10 +1134,10 @@ void ArmorHudModule::onFrame() {
 
         pl::modmenu::DrawCommand durability;
         durability.type = pl::modmenu::DrawCommandType::Text;
-        const float backgroundLeft = config.hotbarBackground ? slot.x - slot.size * HotbarItemInsetX / VanillaItemSize : slot.x;
-        const float backgroundTop = config.hotbarBackground ? slot.y - slot.size * HotbarItemInsetY / VanillaItemSize : slot.y;
-        const float backgroundWidth = config.hotbarBackground ? slot.size * HotbarCellWidth / VanillaItemSize : slot.size;
-        const float backgroundHeight = config.hotbarBackground ? slot.size * HotbarCellHeight / VanillaItemSize : slot.size;
+        const float backgroundLeft = slot.x - slot.size * HotbarItemInsetX / VanillaItemSize;
+        const float backgroundTop = slot.y - slot.size * HotbarItemInsetY / VanillaItemSize;
+        const float backgroundWidth = slot.size * HotbarCellWidth / VanillaItemSize;
+        const float backgroundHeight = slot.size * HotbarCellHeight / VanillaItemSize;
         const float verticalCenterBaseline = backgroundTop + backgroundHeight * 0.5f + config.durabilityTextSize * 0.35f;
         if (config.durabilityTextPosition == 1) {
             durability.x = backgroundLeft - config.durabilityTextGap;
@@ -1150,6 +1206,20 @@ void ArmorHudModule::loadConfig(const nlohmann::json& j) {
     if (j.contains("hudMainhandPosY")) hudMainhandPosY = std::clamp(j["hudMainhandPosY"].get<float>(), 0.0f, 4000.0f);
     if (j.contains("m_mainhandSize")) m_mainhandSize = std::clamp(j["m_mainhandSize"].get<float>(), 8.0f, 100.0f);
 
+    if (j.contains("m_alignHotbar")) {
+        try {
+            const auto& value = j["m_alignHotbar"];
+            if (value.is_number_integer()) {
+                m_alignHotbar = std::clamp(value.get<int>(), 0, 2);
+            } else if (value.is_string()) {
+                std::string text = value.get<std::string>();
+                const std::size_t separator = text.find(',');
+                if (separator != std::string::npos) text.resize(separator);
+                m_alignHotbar = std::clamp(std::stoi(text), 0, 2);
+            }
+        } catch (...) {
+        }
+    }
     if (j.contains("m_hotbarBackground")) m_hotbarBackground = j["m_hotbarBackground"].get<bool>();
     if (j.contains("m_orientation")) m_orientation = j["m_orientation"].get<int>() == 1 ? 1 : 0;
     if (j.contains("m_spacing")) m_spacing = std::clamp(j["m_spacing"].get<float>(), 0.0f, 64.0f);
@@ -1220,6 +1290,7 @@ void ArmorHudModule::saveConfig(nlohmann::json& j) {
     j["hudMainhandPosY"] = hudMainhandPosY;
     j["m_mainhandSize"] = m_mainhandSize;
 
+    j["m_alignHotbar"] = std::to_string(m_alignHotbar) + ",Off,Left,Right";
     j["m_hotbarBackground"] = m_hotbarBackground;
     j["m_orientation"] = m_orientation;
     j["m_spacing"] = m_spacing;

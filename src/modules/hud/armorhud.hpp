@@ -59,6 +59,7 @@ private:
         bool reversed;
         bool collapseEmpty;
         float uniformSize;
+        int alignHotbar; // 0 = off, 1 = left of hotbar, 2 = right of hotbar
     };
 
     static void applyGroupLayout(ConfigSnapshot& config, const std::array<bool, 6>& hasItem);
@@ -110,6 +111,7 @@ private:
     bool m_reversed = false;
     bool m_collapseEmpty = false;
     float m_uniformSize = 48.0f;
+    int m_alignHotbar = 2;
 
     bool m_hotbarBackground = true;
     bool m_showDamage = true;
