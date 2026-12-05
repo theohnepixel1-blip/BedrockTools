@@ -49,6 +49,9 @@ void ConfigManager::load() {
                     mod->loadConfig(modulesObj[mod->name]);
                 } else if (std::string_view(mod->name) == "Hive Utils" && modulesObj.contains("AutoReQ")) {
                     mod->loadConfig(modulesObj["AutoReQ"]);
+                } else if (std::string_view(mod->name) == "Armor" && modulesObj.contains("ArmorHUD")) {
+                    // "ArmorHUD" was renamed to "Armor": keep the user's old settings
+                    mod->loadConfig(modulesObj["ArmorHUD"]);
                 }
             }
         }
