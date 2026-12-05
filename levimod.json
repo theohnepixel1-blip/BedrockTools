@@ -7,8 +7,8 @@
   ],
   "info": {
     "name": "Armor Durability Status",
-    "author": "theohnepixel1-blip",
-    "description": "Lightweight Armor HUD / Armor Durability display for Minecraft Bedrock (LeviLauncher).",
+    "author": "EventCoreMc",
+    "description": "A lightweight and optimised native mod that displays the armor and hands' durability in the hud",
     "homepage_url": "https://github.com/theohnepixel1-blip/BedrockTools",
     "icon": "assets/bedrocktools.png",
     "tags": [
