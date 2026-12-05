@@ -64,6 +64,7 @@ private:
         bool collapseEmpty;
         float uniformSize;
         int alignHotbar; // 0 = off, 1 = left of hotbar, 2 = right of hotbar
+        bool hands;      // true for the Hands module
     };
 
     static void applyGroupLayout(ConfigSnapshot& config, const std::array<bool, 6>& hasItem);

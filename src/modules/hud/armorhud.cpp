@@ -174,6 +174,10 @@ BaseActorRenderContextCtorFn baseActorRenderContextCtor = nullptr;
 NbtTreeFindFn nbtTreeFind = nullptr;
 ItemStackBaseGetRawNameIdFn itemStackBaseGetRawNameId = nullptr;
 ItemRendererRenderGuiItemNewFn itemRendererRenderGuiItemNew = nullptr;
+// Published by the Hands module every layout pass so Armor can stack outside it
+// when both are aligned to the same side of the hotbar. Width 0 = Hands hidden/disabled.
+std::atomic<float> handsStripWidth{0.0f};
+std::atomic<int> handsStripAlign{0};
 std::vector<ArmorHudModule*> moduleInstances;
 std::mutex moduleInstancesMutex;
 armor_durability_status::hooks::Handle hudRendererHook = nullptr;
@@ -591,6 +595,7 @@ void ArmorHudModule::onMenuRegistered() {
 }
 
 void ArmorHudModule::onDisable() {
+    if (m_group == Group::Hands) handsStripWidth.store(0.0f, std::memory_order_release);
     clearRuntime();
     pl::modmenu::submitDrawCommands(moduleId, std::span<const pl::modmenu::DrawCommand>{});
     pl::modmenu::submitHudEditorElements(moduleId, std::span<const pl::modmenu::HudEditorElement>{});
@@ -634,6 +639,11 @@ void ArmorHudModule::applyGroupLayout(ConfigSnapshot& config, const std::array<b
         ++tiles;
     }
 
+    if (config.hands) {
+        handsStripWidth.store(tiles > 0 ? totalW : 0.0f, std::memory_order_release);
+        handsStripAlign.store(config.alignHotbar, std::memory_order_release);
+    }
+
     // Align With Hotbar (0 = off, 1 = left, 2 = right).
     // The strip sits on the hotbar's row, 20 px outside its left or right edge. The edge facing the
     // hotbar stays fixed, so with collapsed slots a left strip fills in from the right (next to the
@@ -649,9 +659,18 @@ void ArmorHudModule::applyGroupLayout(ConfigSnapshot& config, const std::array<b
             const float hotbarBottom = surface.height - AnchorHotbarBottomMargin * guiScale;
             const float hotbarTop = hotbarBottom - hotbarHeight;
 
+            // Armor sits outside Hands when both are aligned to the same side of the hotbar.
+            float stackOffset = 0.0f;
+            if (!config.hands) {
+                const float handsWidth = handsStripWidth.load(std::memory_order_acquire);
+                if (handsWidth > 0.0f && handsStripAlign.load(std::memory_order_acquire) == config.alignHotbar) {
+                    stackOffset = handsWidth + AnchorSideGap;
+                }
+            }
+
             const bool alignLeft = config.alignHotbar == 1;
-            config.groupX = alignLeft ? hotbarLeft - AnchorSideGap - totalW
-                                      : hotbarRight + AnchorSideGap;
+            config.groupX = alignLeft ? hotbarLeft - AnchorSideGap - stackOffset - totalW
+                                      : hotbarRight + AnchorSideGap + stackOffset;
             config.groupY = vertical ? hotbarBottom - totalH
                                      : hotbarTop + (hotbarHeight - totalH) * 0.5f;
 
@@ -731,6 +750,7 @@ ArmorHudModule::ConfigSnapshot ArmorHudModule::snapshotConfig() const {
     snapshot.collapseEmpty = m_collapseEmpty;
     snapshot.uniformSize = FixedSlotSize;
     snapshot.alignHotbar = m_alignHotbar;
+    snapshot.hands = !armor;
     return snapshot;
 }
 
