@@ -1,0 +1,39 @@
+name: Embed atlas in SO + assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'patches/embed_atlas_include.patch'
+      - 'src/embedded/DurabilityBarAtlas.hpp'
+      - '.github/workflows/apply-embed-atlas.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write assets PNG and apply include
+        run: |
+          set -e
+          mkdir -p assets src/embedded
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          # Rebuild assets/ from embedded header bytes
+          hdr = Path('src/embedded/DurabilityBarAtlas.hpp').read_text()
+          nums = [int(x, 16) for x in re.findall(r'0x([0-9a-fA-F]{2})', hdr)]
+          Path('assets/durability_bar_atlas.png').write_bytes(bytes(nums))
+          print('wrote assets png', len(nums))
+          PY
+          if ! grep -q 'DurabilityBarAtlas.hpp' src/modules/hud/armorhud.cpp; then
+            patch -p1 < patches/embed_atlas_include.patch
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/durability_bar_atlas.png src/embedded/DurabilityBarAtlas.hpp src/modules/hud/armorhud.cpp
+          git diff --cached --quiet || git commit -m "assets/ atlas embedded in .so; packaged in levipack"
+          git push
