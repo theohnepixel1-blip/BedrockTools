@@ -29,13 +29,26 @@ jobs:
             done)
             echo "restoring from $good"
             git show "$good:$f" > "$f"
-            wc -c "$f"
-            head -3 "$f"
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add "$f"
             git commit -m "Restore armorhud.cpp from history" || true
             git push || true
+          fi
+
+      - name: Apply bar fix patch if needed
+        run: |
+          set -e
+          f=src/modules/hud/armorhud.cpp
+          if [ -f tools/bar_fix.patch ] && ! grep -q 'Slightly taller than atlas' "$f"; then
+            patch -p1 < tools/bar_fix.patch || true
+            if grep -q 'Slightly taller than atlas' "$f"; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add "$f"
+              git commit -m "Fix durability bars: damage NBT + visible fillRectangle" || true
+              git push || true
+            fi
           fi
 
       - name: Setup xmake
