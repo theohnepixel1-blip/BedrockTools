@@ -36,19 +36,22 @@ jobs:
             git push || true
           fi
 
-      - name: Apply bar fix patch if needed
+      - name: Apply durability bar patches
         run: |
           set -e
           f=src/modules/hud/armorhud.cpp
-          if [ -f tools/bar_fix.patch ] && ! grep -q 'Slightly taller than atlas' "$f"; then
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f tools/vbar.patch ] && ! grep -q 'empty_progress_bar' "$f"; then
+            patch -p1 < tools/vbar.patch || true
+          fi
+          if [ -f tools/bar_fix.patch ] && ! grep -q 'Slightly taller than atlas\|empty_progress_bar' "$f"; then
             patch -p1 < tools/bar_fix.patch || true
-            if grep -q 'Slightly taller than atlas' "$f"; then
-              git config user.name "github-actions[bot]"
-              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add "$f"
-              git commit -m "Fix durability bars: damage NBT + visible fillRectangle" || true
-              git push || true
-            fi
+          fi
+          if grep -q 'empty_progress_bar\|Slightly taller than atlas' "$f"; then
+            git add "$f"
+            git commit -m "Apply durability bar drawing fix" || true
+            git push || true
           fi
 
       - name: Setup xmake
