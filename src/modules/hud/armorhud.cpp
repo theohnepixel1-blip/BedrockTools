@@ -62,6 +62,17 @@ constexpr float DurabilityTextSizeGui = 22.0f / 3.0f;
 constexpr float DurabilityTextGapGui = 2.0f;
 constexpr float AnchorSideGapGui = 20.0f / 3.0f;
 constexpr float DefaultGuiScale = 3.0f;
+// Stack count position relative to the item's bottom-right corner (GUI units). Tweak to nudge it.
+constexpr float StackCountOffsetXGui = 1.0f;
+constexpr float StackCountOffsetYGui = 3.0f;
+
+// Empty armor slot icons: 4 frames (helmet, chestplate, leggings, boots) in a 64x16 strip
+constexpr const char* ArmorSlotOverlayPath = "textures/ui/armors_slot_overlay";
+constexpr std::size_t ArmorSlotOverlayFrames = 4;
+
+// Durability colors, index = filled pixels of the bar (0..13); same colors as durability_bar_atlas.png
+constexpr std::uint8_t BarColorR[14] = {0, 255, 255, 255, 255, 255, 255, 255, 207, 175, 127, 95, 47, 15};
+constexpr std::uint8_t BarColorG[14] = {0, 31, 63, 111, 143, 191, 223, 255, 255, 255, 255, 255, 255, 255};
 
 // "Align With Hotbar": the armor HUD sits on the same row as the hotbar, to its left or right.
 // Hotbar size is in GUI units (multiplied by the current GUI scale). Tweak if your hotbar differs.
@@ -609,6 +620,21 @@ void ArmorHudModule::onMenuRegistered() {
     }
 
     section("remaining_durability", "Remaining Durability", "config");
+    {
+        auto text = node("m_durabilityText", "Durability Text", "config", ConfigControlTypeV2::Choice);
+        text.section = "remaining_durability";
+        text.choiceStyle = ConfigChoiceStyleV2::Segmented;
+        text.options = {{"0", "Off"}, {"1", "On"}};
+        text.defaultValue = "1";
+        schema.node(std::move(text));
+    }
+    {
+        auto colored = node("m_coloredDurabilityText", "Coloured Durability Text", "config", ConfigControlTypeV2::Toggle);
+        colored.section = "remaining_durability";
+        colored.description = "Colours the number from green to red as the item wears down.";
+        colored.defaultValue = "false";
+        schema.node(std::move(colored));
+    }
     auto durability = node("durability_slots", "Show Remaining Durability", "config", ConfigControlTypeV2::ToggleGroup);
     durability.key.clear();
     durability.section = "remaining_durability";
@@ -801,6 +827,8 @@ ArmorHudModule::ConfigSnapshot ArmorHudModule::snapshotConfig() const {
     snapshot.uniformSize = slotSize;
     snapshot.alignHotbar = m_alignHotbar;
     snapshot.hands = !armor;
+    snapshot.durabilityText = m_durabilityText != 0;
+    snapshot.coloredDurabilityText = m_coloredDurabilityText;
     return snapshot;
 }
 
@@ -933,7 +961,9 @@ void ArmorHudModule::renderNative(void* context, void* client) {
         for (std::size_t oi = 0; oi < SlotCount; ++oi) {
             const std::size_t i = order[oi];
             const SlotConfig& slot = config.slots[i];
-            if (!slot.enabled || slot.size <= 0.0f || !getStackItem(stacks[i])) continue;
+            if (!slot.enabled || slot.size <= 0.0f) continue;
+            // Empty slots keep their tile unless empty slots are collapsed
+            if (!getStackItem(stacks[i]) && config.collapseEmpty) continue;
             if (slot.x < -1000.0f || slot.y < -1000.0f) continue;
 
             const float x = full.x0 + slot.x * uiWidth / surface.width;
@@ -1015,6 +1045,38 @@ void ArmorHudModule::renderNative(void* context, void* client) {
         }
     }
 
+    // Empty armor slot icons: drawn above the hotbar tile and behind the item,
+    // only while empty slots stay in the layout (collapse off).
+    if (canRender && !config.collapseEmpty) {
+        bool anyEmptyArmorSlot = false;
+        for (std::size_t i = 0; i < ArmorSlotOverlayFrames; ++i) {
+            if (config.slots[i].enabled && !getStackItem(stacks[i])) anyEmptyArmorSlot = true;
+        }
+        if (anyEmptyArmorSlot) {
+            TexturePtr overlayTexture = getTexture(context, ResourceLocation(ArmorSlotOverlayPath));
+            if (overlayTexture.clientTexture) {
+                const ClientTexture overlayClientTexture = overlayTexture.getClientTexture();
+                constexpr float frameWidth = 1.0f / static_cast<float>(ArmorSlotOverlayFrames);
+                for (std::size_t i = 0; i < ArmorSlotOverlayFrames; ++i) {
+                    const SlotConfig& slot = config.slots[i];
+                    if (!slot.enabled || slot.size <= 0.0f || getStackItem(stacks[i])) continue;
+                    if (slot.x < -1000.0f || slot.y < -1000.0f) continue;
+
+                    const float x = full.x0 + slot.x * uiWidth / surface.width;
+                    const float y = full.y0 + slot.y * uiHeight / surface.height;
+                    const float width = slot.size * uiWidth / surface.width;
+                    const float height = slot.size * uiHeight / surface.height;
+                    const float iconSize = std::max(1.0f, std::min(width, height));
+                    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(iconSize)) continue;
+
+                    drawImage(context, overlayClientTexture, {x, y}, {iconSize, iconSize},
+                              {static_cast<float>(i) * frameWidth, 0.0f}, {frameWidth, 1.0f});
+                }
+                flushImages(context);
+            }
+        }
+    }
+
     if (itemRenderer && canRender && itemStackBaseGetRawNameId) {
         bool renderedTexturePass = false;
         setHudOpacity(context, 90.0f);
@@ -1076,13 +1138,14 @@ void ArmorHudModule::renderNative(void* context, void* client) {
         if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(iconSize)) continue;
 
         const unsigned int animationFrame = getItemAnimationFrame(item, localPlayer, stack);
+        const bool enchanted = isStackEnchanted(stack);
         itemRendererRenderGuiItemNew(
             itemRenderer,
             baseActorRenderContext,
             stack,
             animationFrame,
-            isStackEnchanted(stack) ? 1 : 0, // enchant glint
-            0,
+            enchanted ? 1 : 0,   // enchant glint
+            enchanted ? 17 : 0,  // extra flags argument; 17 is what other clients pass for the 1.21.130+ signature
             x,
             y,
             1.0f,
@@ -1095,16 +1158,6 @@ void ArmorHudModule::renderNative(void* context, void* client) {
     // 16x16 frame, 13x2 black track at (2,13), colored fill = top row, N px wide (N = 0..13).
     // N comes from the percentage of durability remaining. Hidden at full durability (vanilla).
     if (canRender) {
-        // Exact RGB per frame from durability_bar_atlas.png (index = filled pixels)
-        static constexpr float kR[14] = {
-            0.f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f,
-            0.812f, 0.686f, 0.498f, 0.373f, 0.184f, 0.059f
-        };
-        static constexpr float kG[14] = {
-            0.f, 0.122f, 0.247f, 0.435f, 0.561f, 0.749f, 0.875f, 1.000f,
-            1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f
-        };
-
         for (std::size_t i = 0; i < SlotCount; ++i) {
             const SlotConfig& slot = config.slots[i];
             void* stack = stacks[i];
@@ -1141,7 +1194,7 @@ void ArmorHudModule::renderNative(void* context, void* client) {
             if (px > 0) {
                 fillRectangle(context,
                     {barX, barX + static_cast<float>(px) * s, barY, barY + s},
-                    {kR[px], kG[px], 0.0f, 1.0f});
+                    {BarColorR[px] / 255.0f, BarColorG[px] / 255.0f, 0.0f, 1.0f});
             }
         }
     }
@@ -1176,8 +1229,9 @@ void ArmorHudModule::onFrame() {
         if (hasItem && stackCount > 1) {
             pl::modmenu::DrawCommand count;
             count.type = pl::modmenu::DrawCommandType::Text;
-            count.x = slot.x + slot.size;
-            count.y = slot.y + slot.size;
+            const float countScale = currentGuiScale();
+            count.x = slot.x + slot.size + StackCountOffsetXGui * countScale;
+            count.y = slot.y + slot.size + StackCountOffsetYGui * countScale;
             count.w = -1.0f; // right-aligned
             count.color = config.textColor;
             count.size = config.durabilityTextSize;
@@ -1186,7 +1240,7 @@ void ArmorHudModule::onFrame() {
             commands.push_back(std::move(count));
         }
 
-        if (!slot.durability || !hasItem || maxDamage <= 0) continue;
+        if (!config.durabilityText || !slot.durability || !hasItem || maxDamage <= 0) continue;
 
         const int safeDamage = std::clamp(damage, 0, maxDamage);
         const int remaining = maxDamage - safeDamage;
@@ -1232,7 +1286,17 @@ void ArmorHudModule::onFrame() {
             durability.y = verticalCenterBaseline;
             durability.w = 0.0f;
         }
-        durability.color = config.textColor;
+        std::uint32_t durabilityColor = config.textColor;
+        if (config.coloredDurabilityText) {
+            // Same green -> red steps as the bar (index = filled bar pixels, at least 1)
+            const int colorIndex = remaining > 0
+                ? std::clamp(static_cast<int>(std::lround(remaining * 13.0 / maxDamage)), 1, 13)
+                : 1;
+            durabilityColor = 0xFF000000u |
+                (static_cast<std::uint32_t>(BarColorR[colorIndex]) << 16) |
+                (static_cast<std::uint32_t>(BarColorG[colorIndex]) << 8);
+        }
+        durability.color = durabilityColor;
         durability.size = config.durabilityTextSize;
         if (minecraftFontRegistered.load(std::memory_order_acquire)) durability.fontId = MinecraftFontId;
         durability.text = std::move(text);
@@ -1291,6 +1355,21 @@ void ArmorHudModule::loadConfig(const nlohmann::json& j) {
         } catch (...) {
         }
     }
+    if (j.contains("m_durabilityText")) {
+        try {
+            const auto& value = j["m_durabilityText"];
+            if (value.is_number_integer()) {
+                m_durabilityText = std::clamp(value.get<int>(), 0, 1);
+            } else if (value.is_string()) {
+                std::string text = value.get<std::string>();
+                const std::size_t separator = text.find(',');
+                if (separator != std::string::npos) text.resize(separator);
+                m_durabilityText = std::clamp(std::stoi(text), 0, 1);
+            }
+        } catch (...) {
+        }
+    }
+    loadFlag("m_coloredDurabilityText", m_coloredDurabilityText);
     loadFlag("m_hotbarBackground", m_hotbarBackground);
     if (j.contains("m_orientation")) m_orientation = j["m_orientation"].get<int>() == 1 ? 1 : 0;
     if (j.contains("m_spacing")) m_spacing = std::clamp(j["m_spacing"].get<float>(), 0.0f, 28.0f);
@@ -1333,6 +1412,8 @@ void ArmorHudModule::saveConfig(nlohmann::json& j) {
     j["hudMainhandPosY"] = hudMainhandPosY;
 
     j["m_alignHotbar"] = std::to_string(m_alignHotbar) + ",Off,Left,Right";
+    j["m_durabilityText"] = std::to_string(m_durabilityText) + ",Off,On";
+    j["m_coloredDurabilityText"] = m_coloredDurabilityText;
     j["m_hotbarBackground"] = m_hotbarBackground;
     j["m_orientation"] = m_orientation;
     j["m_spacing"] = m_spacing;

@@ -66,6 +66,8 @@ private:
         float uniformSize;
         int alignHotbar; // 0 = off, 1 = left of hotbar, 2 = right of hotbar
         bool hands;      // true for the Hands module
+        bool durabilityText;        // Durability Text: Off / On
+        bool coloredDurabilityText; // colour the number green -> red
     };
 
     static void applyGroupLayout(ConfigSnapshot& config, const std::array<bool, 6>& hasItem);
@@ -108,6 +110,8 @@ private:
     bool m_reversed = false;
     bool m_collapseEmpty = false;
     int m_alignHotbar = 2;
+    int m_durabilityText = 1;
+    bool m_coloredDurabilityText = false;
     bool m_hotbarBackground = true;
 
     float m_gridSize = 16.0f;
