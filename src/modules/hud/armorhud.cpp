@@ -62,9 +62,15 @@ constexpr float DurabilityTextSizeGui = 22.0f / 3.0f;
 constexpr float DurabilityTextGapGui = 2.0f;
 constexpr float AnchorSideGapGui = 20.0f / 3.0f;
 constexpr float DefaultGuiScale = 3.0f;
-// Stack count position relative to the item's bottom-right corner (GUI units). Tweak to nudge it.
-constexpr float StackCountOffsetXGui = 1.0f;
-constexpr float StackCountOffsetYGui = 3.0f;
+// Vanilla stack count (measured from the game's own hotbar at GUI scale 3):
+// 8 unit font (digits 7 units tall), right edge of the digits 17 units from the item's left edge
+// (+1 unit of letter spacing in the text box), digit bottom 15.67 units below the item's top edge.
+constexpr float StackCountSizeGui = 8.0f;
+constexpr float StackCountRightGui = 18.0f;
+constexpr float StackCountBottomGui = 15.67f;
+// With minecraft.ttf in the overlay the digits' bottom sits about 0.64 em above the y we pass in
+// (measured: 14 px at 22 px text), so the y is pushed down by that much to land the digits where we want.
+constexpr float MinecraftFontBaselineShiftEm = 14.0f / 22.0f;
 
 // Empty armor slot icons: 4 frames (helmet, chestplate, leggings, boots) in a 64x16 strip
 constexpr const char* ArmorSlotOverlayPath = "textures/ui/armors_slot_overlay";
@@ -1138,19 +1144,36 @@ void ArmorHudModule::renderNative(void* context, void* client) {
         if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(iconSize)) continue;
 
         const unsigned int animationFrame = getItemAnimationFrame(item, localPlayer, stack);
-        const bool enchanted = isStackEnchanted(stack);
+        // Pass 1: the item itself, drawn normally (this always worked).
         itemRendererRenderGuiItemNew(
             itemRenderer,
             baseActorRenderContext,
             stack,
             animationFrame,
-            enchanted ? 1 : 0,   // enchant glint
-            enchanted ? 17 : 0,  // extra flags argument; 17 is what other clients pass for the 1.21.130+ signature
+            0,
+            0,
             x,
             y,
             1.0f,
             1.0f,
             iconSize / VanillaItemSize);
+        // Pass 2: enchant glint. The enchanted version of the call only draws the glint layer, so
+        // (like the game's own item helper) the item is drawn plain first, then again with the glint
+        // flag and exactly the same position, opacity and scale so the glint lines up 1:1.
+        if (isStackEnchanted(stack)) {
+            itemRendererRenderGuiItemNew(
+                itemRenderer,
+                baseActorRenderContext,
+                stack,
+                animationFrame,
+                1,
+                0,
+                x,
+                y,
+                1.0f,
+                1.0f,
+                iconSize / VanillaItemSize);
+        }
         renderedAny = true;
     }
 
@@ -1230,11 +1253,12 @@ void ArmorHudModule::onFrame() {
             pl::modmenu::DrawCommand count;
             count.type = pl::modmenu::DrawCommandType::Text;
             const float countScale = currentGuiScale();
-            count.x = slot.x + slot.size + StackCountOffsetXGui * countScale;
-            count.y = slot.y + slot.size + StackCountOffsetYGui * countScale;
+            const float countSize = StackCountSizeGui * countScale;
+            count.x = slot.x + StackCountRightGui * countScale;
+            count.y = slot.y + StackCountBottomGui * countScale + MinecraftFontBaselineShiftEm * countSize;
             count.w = -1.0f; // right-aligned
-            count.color = config.textColor;
-            count.size = config.durabilityTextSize;
+            count.color = 0xFFFFFFFFu; // plain white like the vanilla count (not tinted by the durability colour)
+            count.size = countSize;
             count.text = std::to_string(stackCount);
             if (minecraftFontRegistered.load(std::memory_order_acquire)) count.fontId = MinecraftFontId;
             commands.push_back(std::move(count));
