@@ -39,6 +39,7 @@ private:
         std::atomic_bool hasItem{false};
         std::atomic_int damage{0};
         std::atomic_int maxDamage{0};
+        std::atomic_int count{0};
     };
 
     struct ConfigSnapshot {

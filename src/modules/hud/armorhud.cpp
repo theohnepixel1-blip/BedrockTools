@@ -407,6 +407,29 @@ int getStackDamage(void* stack) {
     return std::max(0, static_cast<int>(damage));
 }
 
+// True when the stack carries an "ench" tag (used to draw the enchant glint).
+bool isStackEnchanted(void* stack) {
+    if (!stack || !nbtTreeFind) return false;
+    auto* stackBytes = reinterpret_cast<std::byte*>(stack);
+    void* compound = *reinterpret_cast<void**>(
+        stackBytes + armor_durability_status::sdk::offsets::ShulkerPreview::ItemStackBaseUserData);
+    if (!compound) return false;
+    NbtTreeKey key{"ench", 4};
+    auto* compoundBytes = reinterpret_cast<std::byte*>(compound);
+    void* treeRoot = compoundBytes + armor_durability_status::sdk::offsets::ShulkerPreview::CompoundTagTreeRoot;
+    void* treeEnd = compoundBytes + armor_durability_status::sdk::offsets::ShulkerPreview::CompoundTagTreeEnd;
+    void* node = nbtTreeFind(treeRoot, &key);
+    return node && node != treeEnd;
+}
+
+// Number of items in the stack (0 if the stack is not valid).
+int getStackCount(void* stack) {
+    if (!stack) return 0;
+    auto* base = reinterpret_cast<std::byte*>(stack);
+    if (!*reinterpret_cast<std::uint8_t*>(base + armor_durability_status::sdk::offsets::Inventory::ItemStackValid)) return 0;
+    return *reinterpret_cast<std::uint8_t*>(base + armor_durability_status::sdk::offsets::Inventory::ItemStackCount);
+}
+
 ActorEquipmentComponent* getEquipment(void* player) {
     if (!player) return nullptr;
     auto* context = reinterpret_cast<EntityContext*>(
@@ -786,6 +809,7 @@ void ArmorHudModule::clearRuntime() {
         slot.hasItem.store(false, std::memory_order_release);
         slot.damage.store(0, std::memory_order_release);
         slot.maxDamage.store(0, std::memory_order_release);
+        slot.count.store(0, std::memory_order_release);
     }
 }
 
@@ -1039,6 +1063,7 @@ void ArmorHudModule::renderNative(void* context, void* client) {
         m_runtime[i].hasItem.store(hasItem, std::memory_order_release);
         m_runtime[i].damage.store(damage, std::memory_order_release);
         m_runtime[i].maxDamage.store(maxDamage, std::memory_order_release);
+        m_runtime[i].count.store(hasItem ? getStackCount(stack) : 0, std::memory_order_release);
 
         const SlotConfig& slot = config.slots[i];
         if (!slot.enabled || !hasItem || !itemRenderer || !canRender || slot.size <= 0.0f) continue;
@@ -1056,7 +1081,7 @@ void ArmorHudModule::renderNative(void* context, void* client) {
             baseActorRenderContext,
             stack,
             animationFrame,
-            0,
+            isStackEnchanted(stack) ? 1 : 0, // enchant glint
             0,
             x,
             y,
@@ -1137,7 +1162,7 @@ void ArmorHudModule::onFrame() {
     submitEditorElements(config, hasItems);
 
     std::vector<pl::modmenu::DrawCommand> commands;
-    commands.reserve(SlotCount);
+    commands.reserve(SlotCount * 2);
 
     for (std::size_t i = 0; i < SlotCount; ++i) {
         const SlotConfig& slot = config.slots[i];
@@ -1146,6 +1171,21 @@ void ArmorHudModule::onFrame() {
         const bool hasItem = m_runtime[i].hasItem.load(std::memory_order_acquire);
         const int damage = m_runtime[i].damage.load(std::memory_order_acquire);
         const int maxDamage = m_runtime[i].maxDamage.load(std::memory_order_acquire);
+        // Stack count, bottom-right of the item (like the vanilla hotbar)
+        const int stackCount = m_runtime[i].count.load(std::memory_order_acquire);
+        if (hasItem && stackCount > 1) {
+            pl::modmenu::DrawCommand count;
+            count.type = pl::modmenu::DrawCommandType::Text;
+            count.x = slot.x + slot.size;
+            count.y = slot.y + slot.size;
+            count.w = -1.0f; // right-aligned
+            count.color = config.textColor;
+            count.size = config.durabilityTextSize;
+            count.text = std::to_string(stackCount);
+            if (minecraftFontRegistered.load(std::memory_order_acquire)) count.fontId = MinecraftFontId;
+            commands.push_back(std::move(count));
+        }
+
         if (!slot.durability || !hasItem || maxDamage <= 0) continue;
 
         const int safeDamage = std::clamp(damage, 0, maxDamage);
