@@ -27,6 +27,7 @@ namespace {
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -54,18 +55,40 @@ constexpr const char* HotbarStartCapPath = "textures/ui/hotbar_start_cap";
 constexpr const char* HotbarEndCapPath = "textures/ui/hotbar_end_cap";
 constexpr const char* MinecraftLibrary = "libminecraftpe.so";
 
-// Fixed values (no longer configurable)
-constexpr float FixedSlotSize = 48.0f;
-constexpr float DurabilityTextSize = 22.0f;
-constexpr float DurabilityTextGap = 6.0f;
+// Fixed values, in GUI units: multiplied by the current GUI scale so everything follows it.
+// (At GUI scale 3 these equal the old 48 px item, 22 px text, 6 px text gap and 20 px side gap.)
+constexpr float SlotSizeGui = 16.0f;
+constexpr float DurabilityTextSizeGui = 22.0f / 3.0f;
+constexpr float DurabilityTextGapGui = 2.0f;
+constexpr float AnchorSideGapGui = 20.0f / 3.0f;
+constexpr float DefaultGuiScale = 3.0f;
 
 // "Align With Hotbar": the armor HUD sits on the same row as the hotbar, to its left or right.
 // Hotbar size is in GUI units (multiplied by the current GUI scale). Tweak if your hotbar differs.
 // Measured on a phone screenshot: touch hotbar = 9 slots + "..." button, 203 units wide, 4 px above the bottom at scale 3.
 constexpr float AnchorHotbarWidth = 203.0f;
 constexpr float AnchorHotbarBottomMargin = 1.33f;  // gap between hotbar bottom and screen bottom
-constexpr float AnchorSideGap = 20.0f;             // screen pixels between hotbar edge and armor HUD
 std::atomic<float> hudGuiScale{0.0f};              // surface px per GUI unit, set every frame in renderNative
+
+float currentGuiScale() {
+    const float scale = hudGuiScale.load(std::memory_order_acquire);
+    return scale > 0.0f ? scale : DefaultGuiScale;
+}
+
+// Minecraft font for the durability text (resources/minecraft.ttf, embedded at build time by xmake's bin2c rule).
+const unsigned char kMinecraftFont[] = {
+#include "minecraft.ttf.h"
+};
+constexpr const char* MinecraftFontId = "armor_durability_status.minecraft";
+std::atomic_bool minecraftFontRegistered{false};
+
+void ensureMinecraftFont() {
+    if (minecraftFontRegistered.load(std::memory_order_acquire)) return;
+    if (pl::modmenu::registerFont(MinecraftFontId,
+            std::span<const unsigned char>(kMinecraftFont, sizeof(kMinecraftFont)))) {
+        minecraftFontRegistered.store(true, std::memory_order_release);
+    }
+}
 
 struct RectangleArea {
     float x0;
@@ -454,6 +477,7 @@ ArmorHudModule::~ArmorHudModule() {
 }
 
 void ArmorHudModule::onInit() {
+    ensureMinecraftFont();
     baseActorRenderContextCtor = reinterpret_cast<BaseActorRenderContextCtorFn>(
         armor_durability_status::memory::resolve(armor_durability_status::memory::SignatureId::BaseActorRenderContextCtor));
     nbtTreeFind = reinterpret_cast<NbtTreeFindFn>(
@@ -532,7 +556,7 @@ void ArmorHudModule::onMenuRegistered() {
         orient.defaultValue = "0";
         schema.node(std::move(orient));
     }
-    slider("m_spacing", "Spacing", "config", "group_layout", "0", "64");
+    slider("m_spacing", "Spacing", "config", "group_layout", "0", "28");
     {
         auto rev = node("m_reversed", "Reversed Order", "config", ConfigControlTypeV2::Toggle);
         rev.section = "group_layout";
@@ -650,6 +674,7 @@ void ArmorHudModule::applyGroupLayout(ConfigSnapshot& config, const std::array<b
     // hotbar) and a right strip fills in from the left (also next to the hotbar).
     // Horizontal strip: vertically centered on the hotbar. Vertical strip: bottom-aligned with it.
     const float guiScale = hudGuiScale.load(std::memory_order_acquire);
+    const float sideGap = AnchorSideGapGui * guiScale;
     if (config.alignHotbar != 0 && guiScale > 0.0f && tiles > 0) {
         const pl::modmenu::HudSurfaceSize surface = pl::modmenu::getHudSurfaceSize();
         if (surface.width > 0.0f && surface.height > 0.0f) {
@@ -664,13 +689,13 @@ void ArmorHudModule::applyGroupLayout(ConfigSnapshot& config, const std::array<b
             if (!config.hands) {
                 const float handsWidth = handsStripWidth.load(std::memory_order_acquire);
                 if (handsWidth > 0.0f && handsStripAlign.load(std::memory_order_acquire) == config.alignHotbar) {
-                    stackOffset = handsWidth + AnchorSideGap;
+                    stackOffset = handsWidth + sideGap;
                 }
             }
 
             const bool alignLeft = config.alignHotbar == 1;
-            config.groupX = alignLeft ? hotbarLeft - AnchorSideGap - stackOffset - totalW
-                                      : hotbarRight + AnchorSideGap + stackOffset;
+            config.groupX = alignLeft ? hotbarLeft - sideGap - stackOffset - totalW
+                                      : hotbarRight + sideGap + stackOffset;
             config.groupY = vertical ? hotbarBottom - totalH
                                      : hotbarTop + (hotbarHeight - totalH) * 0.5f;
 
@@ -713,15 +738,17 @@ void ArmorHudModule::applyGroupLayout(ConfigSnapshot& config, const std::array<b
 ArmorHudModule::ConfigSnapshot ArmorHudModule::snapshotConfig() const {
     std::lock_guard lock(m_configMutex);
     const bool armor = m_group == Group::Armor;
+    const float guiScale = currentGuiScale();
+    const float slotSize = SlotSizeGui * guiScale;
 
     ConfigSnapshot snapshot{};
     snapshot.slots = std::array<SlotConfig, SlotCount>{
-        SlotConfig{armor, m_helmetDurability, hudHelmetPosX, hudHelmetPosY, FixedSlotSize},
-        SlotConfig{armor, m_chestplateDurability, hudChestplatePosX, hudChestplatePosY, FixedSlotSize},
-        SlotConfig{armor, m_leggingsDurability, hudLeggingsPosX, hudLeggingsPosY, FixedSlotSize},
-        SlotConfig{armor, m_bootsDurability, hudBootsPosX, hudBootsPosY, FixedSlotSize},
-        SlotConfig{!armor, m_offhandDurability, hudOffhandPosX, hudOffhandPosY, FixedSlotSize},
-        SlotConfig{!armor, m_mainhandDurability, hudMainhandPosX, hudMainhandPosY, FixedSlotSize}
+        SlotConfig{armor, m_helmetDurability, hudHelmetPosX, hudHelmetPosY, slotSize},
+        SlotConfig{armor, m_chestplateDurability, hudChestplatePosX, hudChestplatePosY, slotSize},
+        SlotConfig{armor, m_leggingsDurability, hudLeggingsPosX, hudLeggingsPosY, slotSize},
+        SlotConfig{armor, m_bootsDurability, hudBootsPosX, hudBootsPosY, slotSize},
+        SlotConfig{!armor, m_offhandDurability, hudOffhandPosX, hudOffhandPosY, slotSize},
+        SlotConfig{!armor, m_mainhandDurability, hudMainhandPosX, hudMainhandPosY, slotSize}
     };
     snapshot.hotbarBackground = m_hotbarBackground;
     // Only the remaining durability number is shown.
@@ -729,11 +756,11 @@ ArmorHudModule::ConfigSnapshot ArmorHudModule::snapshotConfig() const {
     snapshot.showRemaining = true;
     snapshot.showMaxDurability = false;
     snapshot.showPercentage = false;
-    snapshot.durabilityTextSize = DurabilityTextSize;
+    snapshot.durabilityTextSize = DurabilityTextSizeGui * guiScale;
     // Horizontal -> above. Vertical -> right when aligned right of the hotbar, otherwise left.
     // (0 = right, 1 = left, 2 = below, 3 = above)
     snapshot.durabilityTextPosition = m_orientation == 1 ? 3 : (m_alignHotbar == 2 ? 0 : 1);
-    snapshot.durabilityTextGap = DurabilityTextGap;
+    snapshot.durabilityTextGap = DurabilityTextGapGui * guiScale;
     snapshot.textColor = 0xFFFFFFFFu;
     snapshot.gridSize = m_gridSize;
     snapshot.gridGap = m_gridGap;
@@ -748,7 +775,7 @@ ArmorHudModule::ConfigSnapshot ArmorHudModule::snapshotConfig() const {
     snapshot.spacing = m_spacing;
     snapshot.reversed = m_reversed;
     snapshot.collapseEmpty = m_collapseEmpty;
-    snapshot.uniformSize = FixedSlotSize;
+    snapshot.uniformSize = slotSize;
     snapshot.alignHotbar = m_alignHotbar;
     snapshot.hands = !armor;
     return snapshot;
@@ -1100,6 +1127,7 @@ void ArmorHudModule::renderNative(void* context, void* client) {
 
 void ArmorHudModule::onFrame() {
     if (!enabled) return;
+    ensureMinecraftFont(); // retries until the overlay accepts the font
 
     ConfigSnapshot config = snapshotConfig();
     std::array<bool, SlotCount> hasItems{};
@@ -1166,6 +1194,7 @@ void ArmorHudModule::onFrame() {
         }
         durability.color = config.textColor;
         durability.size = config.durabilityTextSize;
+        if (minecraftFontRegistered.load(std::memory_order_acquire)) durability.fontId = MinecraftFontId;
         durability.text = std::move(text);
         commands.push_back(std::move(durability));
     }
@@ -1224,7 +1253,7 @@ void ArmorHudModule::loadConfig(const nlohmann::json& j) {
     }
     loadFlag("m_hotbarBackground", m_hotbarBackground);
     if (j.contains("m_orientation")) m_orientation = j["m_orientation"].get<int>() == 1 ? 1 : 0;
-    if (j.contains("m_spacing")) m_spacing = std::clamp(j["m_spacing"].get<float>(), 0.0f, 64.0f);
+    if (j.contains("m_spacing")) m_spacing = std::clamp(j["m_spacing"].get<float>(), 0.0f, 28.0f);
     loadFlag("m_reversed", m_reversed);
     loadFlag("m_collapseEmpty", m_collapseEmpty);
     if (j.contains("m_gridSize")) m_gridSize = std::clamp(j["m_gridSize"].get<float>(), 1.0f, 100.0f);
