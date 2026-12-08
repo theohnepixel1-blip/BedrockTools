@@ -79,9 +79,11 @@ private:
     mutable std::mutex m_configMutex;
     std::array<SlotRuntime, 6> m_runtime;
 
-    // Per-piece "remaining durability" toggles. Slot positions are kept per slot;
-    // the group origin is the first slot of the group (helmet for Armor, offhand for Hands).
-    bool m_helmetDurability = true;
+    // Armor: slot positions only (armor pieces are always shown while the module is on).
+    // Hands: m_offhandDurability / m_mainhandDurability control whether each hand slot is shown.
+    // Durability *text* is controlled globally by m_durabilityText for both modules.
+    // The group origin is the first slot of the group (helmet for Armor, offhand for Hands).
+    bool m_helmetDurability = true; // unused for visibility (kept for config compatibility)
     float hudHelmetPosX = 24.0f;
     float hudHelmetPosY = 80.0f;
 
@@ -97,11 +99,11 @@ private:
     float hudBootsPosX = 24.0f;
     float hudBootsPosY = 296.0f;
 
-    bool m_offhandDurability = true;
+    bool m_offhandDurability = true; // Hands: show Offhand slot
     float hudOffhandPosX = 24.0f;
     float hudOffhandPosY = 368.0f;
 
-    bool m_mainhandDurability = true;
+    bool m_mainhandDurability = true; // Hands: show Main Hand slot
     float hudMainhandPosX = 24.0f;
     float hudMainhandPosY = 440.0f;
 

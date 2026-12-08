@@ -466,6 +466,8 @@ std::array<void*, SlotCount> getHudStacks(void* player) {
         stacks[2] = containerStack(armor, 2);
         stacks[3] = containerStack(armor, 3);
     }
+    // Hand container is [mainhand, offhand] on current Bedrock builds → offhand = slot 1.
+    // Main hand always comes from the player carried-item accessor (authoritative).
     if (containerSize(hand) >= 2) stacks[4] = containerStack(hand, 1);
     stacks[5] = getCarriedItem(player);
     return stacks;
@@ -573,18 +575,7 @@ void ArmorHudModule::onMenuRegistered() {
         schema.node(std::move(value));
     };
 
-    struct SlotSetting { const char* key; const char* title; };
-    static constexpr SlotSetting armorSlots[] = {
-        {"m_helmetDurability", "Helmet"}, {"m_chestplateDurability", "Chestplate"},
-        {"m_leggingsDurability", "Leggings"}, {"m_bootsDurability", "Boots"}
-    };
-    static constexpr SlotSetting handSlots[] = {
-        {"m_offhandDurability", "Offhand"}, {"m_mainhandDurability", "Main Hand"}
-    };
     const bool hands = m_group == Group::Hands;
-    const SlotSetting* slots = hands ? handSlots : armorSlots;
-    const std::size_t slotTotal = hands ? sizeof(handSlots) / sizeof(handSlots[0])
-                                        : sizeof(armorSlots) / sizeof(armorSlots[0]);
 
     section("group_layout", "Group Layout", "config");
     {
@@ -625,6 +616,21 @@ void ArmorHudModule::onMenuRegistered() {
         schema.node(std::move(hotbarBackground));
     }
 
+    // Hands only: choose which hand slots are shown (Offhand / Main Hand).
+    if (hands) {
+        section("hand_slots", "Hands Displayed", "config");
+        auto showSlots = node("hand_slots_group", "Hands Displayed", "config", ConfigControlTypeV2::ToggleGroup);
+        showSlots.key.clear();
+        showSlots.section = "hand_slots";
+        showSlots.description = "Only the toggled hand slots are drawn. Turn one off to hide it completely.";
+        showSlots.choiceStyle = ConfigChoiceStyleV2::Chips;
+        showSlots.options = {
+            {"m_offhandDurability", "Offhand", {}, "m_offhandDurability"},
+            {"m_mainhandDurability", "Main Hand", {}, "m_mainhandDurability"}
+        };
+        schema.node(std::move(showSlots));
+    }
+
     section("remaining_durability", "Remaining Durability", "config");
     {
         auto text = node("m_durabilityText", "Durability Text", "config", ConfigControlTypeV2::Choice);
@@ -641,15 +647,6 @@ void ArmorHudModule::onMenuRegistered() {
         colored.defaultValue = "false";
         schema.node(std::move(colored));
     }
-    auto durability = node("durability_slots", "Show Remaining Durability", "config", ConfigControlTypeV2::ToggleGroup);
-    durability.key.clear();
-    durability.section = "remaining_durability";
-    durability.description = "Shows the remaining durability number next to each item.";
-    durability.choiceStyle = ConfigChoiceStyleV2::Chips;
-    for (std::size_t i = 0; i < slotTotal; ++i) {
-        durability.options.push_back({slots[i].key, slots[i].title, {}, slots[i].key});
-    }
-    schema.node(std::move(durability));
 
     auto help = node("editor_help", "Move Items In The HUD Editor", "editor", ConfigControlTypeV2::Info);
     help.key.clear();
@@ -797,13 +794,16 @@ ArmorHudModule::ConfigSnapshot ArmorHudModule::snapshotConfig() const {
     const float slotSize = SlotSizeGui * guiScale;
 
     ConfigSnapshot snapshot{};
+    // enabled  = whether the slot is drawn for this module
+    // durability = always true; the global Durability Text toggle controls the number
+    // Hands: m_offhandDurability / m_mainhandDurability gate visibility of each hand slot
     snapshot.slots = std::array<SlotConfig, SlotCount>{
-        SlotConfig{armor, m_helmetDurability, hudHelmetPosX, hudHelmetPosY, slotSize},
-        SlotConfig{armor, m_chestplateDurability, hudChestplatePosX, hudChestplatePosY, slotSize},
-        SlotConfig{armor, m_leggingsDurability, hudLeggingsPosX, hudLeggingsPosY, slotSize},
-        SlotConfig{armor, m_bootsDurability, hudBootsPosX, hudBootsPosY, slotSize},
-        SlotConfig{!armor, m_offhandDurability, hudOffhandPosX, hudOffhandPosY, slotSize},
-        SlotConfig{!armor, m_mainhandDurability, hudMainhandPosX, hudMainhandPosY, slotSize}
+        SlotConfig{armor, true, hudHelmetPosX, hudHelmetPosY, slotSize},
+        SlotConfig{armor, true, hudChestplatePosX, hudChestplatePosY, slotSize},
+        SlotConfig{armor, true, hudLeggingsPosX, hudLeggingsPosY, slotSize},
+        SlotConfig{armor, true, hudBootsPosX, hudBootsPosY, slotSize},
+        SlotConfig{!armor && m_offhandDurability, true, hudOffhandPosX, hudOffhandPosY, slotSize},
+        SlotConfig{!armor && m_mainhandDurability, true, hudMainhandPosX, hudMainhandPosY, slotSize}
     };
     snapshot.hotbarBackground = m_hotbarBackground;
     // Only the remaining durability number is shown.
@@ -1180,19 +1180,24 @@ void ArmorHudModule::renderNative(void* context, void* client) {
     // Durability bars (no textures), matches durability_bar_atlas.png:
     // 16x16 frame, 13x2 black track at (2,13), colored fill = top row, N px wide (N = 0..13).
     // N comes from the percentage of durability remaining. Hidden at full durability (vanilla).
+    // Flush before bars so item/glint batches do not swallow the solid fills (Hands was affected).
     if (canRender) {
+        if (renderedAny) flushImages(context);
+        bool drewBar = false;
         for (std::size_t i = 0; i < SlotCount; ++i) {
             const SlotConfig& slot = config.slots[i];
+            if (!slot.enabled || slot.size <= 0.0f) continue;
+            if (slot.x < -1000.0f || slot.y < -1000.0f) continue;
+
             void* stack = stacks[i];
             void* item = getStackItem(stack);
-            if (!slot.enabled || !item || slot.size <= 0.0f) continue;
-            if (slot.x < -1000.0f || slot.y < -1000.0f) continue;
+            if (!item) continue;
 
             const int maxDamage = std::max(0, static_cast<int>(getMaxDamage(item)));
             if (maxDamage <= 0) continue;
             const int damage = std::clamp(getStackDamage(stack), 0, maxDamage);
             const int remaining = maxDamage - damage;
-            // Full durability -> no bar (delete this line to always show it)
+            // Full durability -> no bar (vanilla behaviour)
             if (remaining >= maxDamage) continue;
 
             // percentage remaining -> 0..13 filled pixels (= atlas frame)
@@ -1205,7 +1210,7 @@ void ArmorHudModule::renderNative(void* context, void* client) {
             const float width = slot.size * uiWidth / surface.width;
             const float height = slot.size * uiHeight / surface.height;
             const float iconSize = std::max(1.0f, std::min(width, height));
-            if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(iconSize)) continue;
+            if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(iconSize) || iconSize < 1.0f) continue;
 
             const float s = iconSize / VanillaItemSize; // one atlas pixel
             const float barX = x + 2.0f * s;
@@ -1219,7 +1224,9 @@ void ArmorHudModule::renderNative(void* context, void* client) {
                     {barX, barX + static_cast<float>(px) * s, barY, barY + s},
                     {BarColorR[px] / 255.0f, BarColorG[px] / 255.0f, 0.0f, 1.0f});
             }
+            drewBar = true;
         }
+        if (drewBar) flushImages(context);
     }
 
     if (itemRenderer) destroyBaseActorRenderContext(baseActorRenderContext);
